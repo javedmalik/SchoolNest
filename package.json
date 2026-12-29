@@ -1,0 +1,27 @@
+{
+  "name": "school-nest",
+  "version": "0.0.2",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": "11.25.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@school-nest/api",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs",
+    "infra:verify": "node --env-file-if-exists=.env scripts/verify-infra.mjs",
+    "test:infra": "node --test scripts/verify-infra.test.mjs"
+  },
+  "devDependencies": {
+    "turbo": "2.11.17",
+    "typescript": "5.9.3",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.77.0",
+    "@eslint/js": "10.0.1"
+  }
+}
