@@ -3,6 +3,8 @@ packages:
   - "packages/*"
 allowBuilds:
   '@prisma/engines': true
+  # Optional native accelerator; use packaged/JS implementation without running its build script.
+  msgpackr-extract: false
   prisma: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true

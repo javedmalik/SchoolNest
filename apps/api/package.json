@@ -1,6 +1,6 @@
 {
   "name": "@school-nest/api",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,7 +21,8 @@
     "cors": "2.8.6",
     "@prisma/client": "7.10.1",
     "@prisma/adapter-pg": "7.10.1",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "@school-nest/queue": "workspace:*"
   },
   "devDependencies": {
     "@types/express": "5.0.6",

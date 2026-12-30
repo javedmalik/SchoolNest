@@ -19,3 +19,7 @@ Thumbs.db
 *.p12
 *.pfx
 apps/api/src/generated/prisma/
+!.env.redis-test.example
+
+# Private Docker Redis configs and generated passwords
+.redis-local/

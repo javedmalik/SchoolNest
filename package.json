@@ -1,6 +1,6 @@
 {
   "name": "school-nest",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -8,12 +8,12 @@
     "pnpm": "11.25.0"
   },
   "scripts": {
-    "dev": "pnpm db:generate && turbo run dev --filter=@school-nest/api",
-    "build": "pnpm db:generate && turbo run build",
-    "lint": "pnpm db:generate && turbo run lint",
-    "typecheck": "pnpm db:generate && turbo run typecheck",
-    "test": "pnpm db:generate && turbo run test",
-    "check": "pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate",
+    "dev": "pnpm queue:build && pnpm db:generate && turbo run dev --filter=@school-nest/api",
+    "build": "pnpm queue:build && pnpm db:generate && turbo run build",
+    "lint": "pnpm queue:build && pnpm db:generate && turbo run lint",
+    "typecheck": "pnpm queue:build && pnpm db:generate && turbo run typecheck",
+    "test": "pnpm queue:build && pnpm db:generate && turbo run test",
+    "check": "pnpm queue:build && pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate",
     "infra:verify": "node --env-file-if-exists=.env scripts/verify-infra.mjs",
     "test:infra": "node --test scripts/verify-infra.test.mjs",
     "db:generate": "pnpm --filter @school-nest/api run db:generate",
@@ -21,7 +21,12 @@
     "db:migrate:test": "pnpm db:generate && pnpm --filter @school-nest/api exec node --env-file-if-exists=../../.env scripts/db-local.mjs migrate test",
     "db:verify:test": "pnpm db:generate && pnpm --filter @school-nest/api exec node --env-file-if-exists=../../.env scripts/db-local.mjs verify test",
     "db:migrate:dev": "pnpm db:generate && pnpm --filter @school-nest/api exec node --env-file-if-exists=../../.env scripts/db-local.mjs migrate dev",
-    "db:verify:dev": "pnpm db:generate && pnpm --filter @school-nest/api exec node --env-file-if-exists=../../.env scripts/db-local.mjs verify dev"
+    "db:verify:dev": "pnpm db:generate && pnpm --filter @school-nest/api exec node --env-file-if-exists=../../.env scripts/db-local.mjs verify dev",
+    "queue:build": "pnpm --filter @school-nest/queue run build",
+    "dev:worker": "pnpm queue:build && turbo run dev --filter=@school-nest/worker",
+    "redis:verify": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=../../.env.redis-test scripts/verify-redis.mjs",
+    "queue:verify": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=../../.env.redis-test scripts/verify-queue.mjs",
+    "queue:smoke:dev": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=.env scripts/smoke-dev.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.17",

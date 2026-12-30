@@ -1,0 +1,21 @@
+{
+  "name": "@school-nest/worker",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "node --test test/*.test.mjs",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@school-nest/queue": "workspace:*",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

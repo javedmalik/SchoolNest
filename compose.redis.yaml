@@ -1,0 +1,63 @@
+# Redis only. Native PostgreSQL, API and worker remain outside Docker.
+name: schoolnest-redis
+services:
+  redis-dev:
+    image: redis:8.12.2-trixie
+    # Read the private host config as root, then let the official entrypoint
+    # drop privileges to the redis account before launching the server.
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        cp /run/schoolnest/redis.conf /tmp/schoolnest-redis.conf
+        chown redis:redis /tmp/schoolnest-redis.conf
+        chmod 600 /tmp/schoolnest-redis.conf
+        exec /usr/local/bin/docker-entrypoint.sh redis-server /tmp/schoolnest-redis.conf
+    ports:
+      - "127.0.0.1:6381:6381"
+    volumes:
+      - type: bind
+        source: ./.redis-local/dev.conf
+        target: /run/schoolnest/redis.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - redis-dev-data:/data
+    networks:
+      - dev-net
+    mem_limit: 384m
+    restart: "no"
+  redis-test:
+    image: redis:8.12.2-trixie
+    # Read the private host config as root, then let the official entrypoint
+    # drop privileges to the redis account before launching the server.
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        cp /run/schoolnest/redis.conf /tmp/schoolnest-redis.conf
+        chown redis:redis /tmp/schoolnest-redis.conf
+        chmod 600 /tmp/schoolnest-redis.conf
+        exec /usr/local/bin/docker-entrypoint.sh redis-server /tmp/schoolnest-redis.conf
+    ports:
+      - "127.0.0.1:6382:6382"
+    volumes:
+      - type: bind
+        source: ./.redis-local/test.conf
+        target: /run/schoolnest/redis.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - redis-test-data:/data
+    networks:
+      - test-net
+    mem_limit: 256m
+    restart: "no"
+networks:
+  dev-net:
+  test-net:
+volumes:
+  redis-dev-data:
+  redis-test-data:

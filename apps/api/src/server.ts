@@ -1,3 +1,4 @@
+import { createRedisClient, createRedisReadiness, readRedisConfig } from "@school-nest/queue";
 import { createServer } from "node:http";
 import { createApp } from "./app.ts";
 import { readConfig, ConfigurationError } from "./config/env.ts";
@@ -13,9 +14,17 @@ function main() {
   try { database = createDatabase(readLocalDatabaseConfig(process.env)); }
   catch { throw new ConfigurationError(["SCHOOLNEST_DB_HOST", "SCHOOLNEST_DB_PORT", "SCHOOLNEST_DB_PASSWORD", "NODE_ENV"]); }
   const databaseStatus = createDatabaseReadiness(database.check);
+  let redisConfig;
+  try { redisConfig = readRedisConfig(process.env); }
+  catch { throw new ConfigurationError(["SCHOOLNEST_REDIS_HOST", "SCHOOLNEST_REDIS_PORT", "SCHOOLNEST_REDIS_PASSWORD"]); }
+  let lastRedisError = -Infinity;
+  const redis = createRedisClient(redisConfig, () => {
+    if (Date.now() - lastRedisError > 10_000) { lastRedisError = Date.now(); logger.warn("redis_connection_error"); }
+  });
+  const redisStatus = createRedisReadiness(async () => redis.status === "ready" && await redis.ping() === "PONG");
   let ready = false;
   let stopping = false;
-  const server = createServer(createApp({ config, logger, isHttpReady: () => ready, databaseStatus }));
+  const server = createServer(createApp({ config, logger, isHttpReady: () => ready, databaseStatus, redisStatus }));
   // Bounded HTTP timeouts; proxy/TLS settings and workload-specific limits come later.
   server.headersTimeout = 15_000;
   server.requestTimeout = 30_000;
@@ -38,6 +47,7 @@ function main() {
     timer.unref();
     server.close((error) => {
       if (error) process.exitCode = 1;
+      redis.disconnect();
       void database.close().catch(() => {
         logger.error("database_shutdown_failed");
         process.exitCode = 1;

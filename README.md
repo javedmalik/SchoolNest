@@ -1,14 +1,14 @@
-# School Nest — Phase 01B (Docker-free backend foundation)
+# School Nest — Phase 01D (native backend, Docker Redis)
 Monorepo and local development environment | 29 December 2026
 
 ## Scope
-Phase 00 PRD and architecture remain authoritative, with user-approved PostgreSQL 19 and Docker-free local development superseding the original PostgreSQL 17 Docker setup. Phase 00A brand assets will be integrated in Phase 01G. Node.js 24, pnpm 11.25.0, Turbo 2.11.17, TypeScript 5.9.3 and Express 5.3.0 remain pinned. No real school or child data.
+Phase 00 PRD and architecture remain authoritative, with user-approved PostgreSQL 19 and native PostgreSQL/Node development superseding the original PostgreSQL 17 Docker setup; the owner subsequently selected Docker for Redis only. Phase 00A brand assets will be integrated in Phase 01G. Node.js 24, pnpm 11.25.0, Turbo 2.11.17, TypeScript 5.9.3 and Express 5.3.0 remain pinned. No real school or child data.
 
 ## Windows prerequisites
 - Node.js 24 LTS (latest patched 24.x), npm, Git, VS Code, PowerShell.
 - Native PostgreSQL 19 on localhost:5432; pgAdmin 4 and psql available on PATH.
-- Free API port 4000. Redis is deferred until Phase 01D.
-- No Docker required.
+- Free API port 4000. Redis is introduced in Phase 01D; see docs/PHASE_01D.md.
+- Docker Desktop (local Linux containers) for Redis only; no PostgreSQL or API container.
 
 Check:
 ```powershell
@@ -40,19 +40,19 @@ $env:TURBO_TELEMETRY_DISABLED = "1"
 pnpm install --frozen-lockfile
 pnpm check
 pnpm infra:verify
-# Then complete the Phase 01C database steps in docs/PHASE_01C.md before running pnpm dev.
+# Then complete the Phase 01C database steps in docs/PHASE_01C.md and Phase 01D Redis setup before running pnpm dev.
 ```
-The verifier is read-only, accepts only loopback hosts, verifies server major 19, database identity, schema rights, role flags, positive and negative logins for each of the four roles, and does not print passwords. It requires recognizable English PostgreSQL rejection messages; if a localized server does not match, it fails closed, and manual verification is required. No production credentials or network hosts are accepted. No Redis verification yet.
+The verifier is read-only, accepts only loopback hosts, verifies server major 19, database identity, schema rights, role flags, positive and negative logins for each of the four roles, and does not print passwords. It requires recognizable English PostgreSQL rejection messages; if a localized server does not match, it fails closed, and manual verification is required. No production credentials or network hosts are accepted. Redis verification is separate in Phase 01D.
 
 From another PowerShell:
 ```powershell
 Invoke-RestMethod http://127.0.0.1:4000/health/live
 ```
-Expected: status ok, service school-nest-api, check liveness. Phase 01C adds database readiness; see docs/PHASE_01C.md. Stop the API with Ctrl+C. Leave the Windows PostgreSQL service untouched.
+Expected: status ok, service school-nest-api, check liveness. Phase 01D requires PostgreSQL and Redis readiness; see docs/PHASE_01D.md. Stop the API with Ctrl+C. Leave the Windows PostgreSQL service untouched.
 
 ## GitHub
 Repository chosen by owner: https://github.com/javedmalik/SchoolNest.git.
-Review changed files and verify .env is ignored before committing. Do not force-push. If your existing repository already contains other work, merge the changed files only. The CI workflow checks code, API tests and isolated verifier tests; it does not connect to developer PostgreSQL, use database secrets or run Docker. Real database integration is currently a mandatory local test gate. A Docker-free disposable PostgreSQL 19 CI database remains pending; CI performs code generation, schema validation and isolated tests.
+Review changed files and verify .env is ignored before committing. Do not force-push. If your existing repository already contains other work, merge the changed files only. The CI workflow checks code, API tests and isolated verifier tests; it does not connect to developer PostgreSQL, use database secrets or run Docker. Real database integration is currently a mandatory local test gate. A Docker-free disposable PostgreSQL 19 CI database remains pending; CI performs code generation, schema validation, isolated tests and native disposable Redis integration.
 
 ## Acceptance
 - [ ] Frozen install and pnpm check pass on Windows.
@@ -61,4 +61,9 @@ Review changed files and verify .env is ignored before committing. Do not force-
 - [ ] .env remains ignored; CI passes on the selected repository.
 - [ ] No Docker scripts/services, no real data, no paid services.
 
-Phase 01B introduces modular Express configuration, validation, Pino logging, Helmet, CORS, request IDs, versioned envelopes and HTTP-only readiness. See docs/PHASE_01B.md for the historical contract and docs/PHASE_01C.md for current instructions. The API .env now also requires its own runtime-role password; the root .env remains for the local verifier and migrations. Phase 01C introduces Prisma 7.10.1, guarded versioned migrations and live local verification. No shadow DB is required for migrate deploy; migrate dev remains prohibited until a separately scoped shadow DB is approved. Redis/BullMQ remain Phase 01D. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant-level RLS and permission policies remain future gates.
+Phase 01B introduces modular Express configuration, validation, Pino logging, Helmet, CORS, request IDs, versioned envelopes and HTTP-only readiness. See docs/PHASE_01B.md for the historical contract and docs/PHASE_01D.md for current instructions. The API .env now also requires its own runtime-role password; the root .env remains for the local verifier and migrations. Phase 01C introduces Prisma 7.10.1, guarded versioned migrations and live local verification. No shadow DB is required for migrate deploy; migrate dev remains prohibited until a separately scoped shadow DB is approved. Phase 01D adds Redis/BullMQ and a separate worker. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant-level RLS and permission policies remain future gates.
+
+## Phase 01D
+Use docs/PHASE_01D_DOCKER.md for the selected local Docker Redis setup, private app-specific credentials, test-first Redis/BullMQ verification, worker startup, and outage recovery. Redis ports 6381/6382 avoid existing port 6379. No PostgreSQL migration in this phase.
+
+**Phase 01D local infrastructure update (Docker selected by owner):** Redis only runs in Docker Compose; all PostgreSQL and Node processes remain native. Follow docs/PHASE_01D_DOCKER.md instead of the WSL Redis installation section. Native Redis CI remains unchanged.
