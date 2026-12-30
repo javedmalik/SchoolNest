@@ -1,6 +1,6 @@
 {
   "name": "@school-nest/api",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,18 +9,24 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test",
     "test": "node --test test/*.test.mjs",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:generate": "node scripts/prisma-codegen.mjs generate",
+    "db:validate": "node scripts/prisma-codegen.mjs validate"
   },
   "dependencies": {
     "express": "5.3.0",
     "zod": "4.6.7",
     "pino": "10.4.0",
     "helmet": "9.0.0",
-    "cors": "2.8.6"
+    "cors": "2.8.6",
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
-    "@types/cors": "2.8.19"
+    "@types/cors": "2.8.19",
+    "prisma": "7.10.1"
   }
 }

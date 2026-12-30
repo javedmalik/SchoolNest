@@ -1,5 +1,12 @@
 packages:
   - "apps/*"
   - "packages/*"
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+# Patched transitive dependencies of the Prisma CLI (audit 2026-12-30).
+overrides:
+  "@prisma/config>effect": 3.22.1
+  "prisma>mysql2": 3.25.0

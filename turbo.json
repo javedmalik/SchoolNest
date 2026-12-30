@@ -7,6 +7,11 @@
       ],
       "outputs": [
         "dist/**"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "prisma/**",
+        "prisma.config.ts"
       ]
     },
     "lint": {
@@ -36,7 +41,10 @@
         "NODE_ENV",
         "API_LOG_LEVEL",
         "API_JSON_LIMIT_BYTES",
-        "API_CORS_ORIGINS"
+        "API_CORS_ORIGINS",
+        "SCHOOLNEST_DB_HOST",
+        "SCHOOLNEST_DB_PORT",
+        "SCHOOLNEST_DB_PASSWORD"
       ]
     }
   },

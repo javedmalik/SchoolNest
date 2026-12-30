@@ -1,3 +1,6 @@
-# Prisma and migrations — Phase 01C
+# Shared database package (reserved)
 
-Reserved; not implemented in Phase 01A.
+Phase 01C keeps the single Prisma client in apps/api/src/infrastructure/database
+and schema/migrations in apps/api/prisma. Extract shared runtime code when the
+worker needs it; avoid a second client or premature abstraction. Do not duplicate
+migration history or give application processes migration credentials.

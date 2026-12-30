@@ -1,14 +1,21 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.ts";
 import { readConfig, ConfigurationError } from "./config/env.ts";
+import { createDatabase } from "./infrastructure/database/database.ts";
+import { readLocalDatabaseConfig } from "./infrastructure/database/database-config.ts";
+import { createDatabaseReadiness } from "./infrastructure/database/readiness.ts";
 import { createLogger } from "./infrastructure/logging/logger.ts";
 
 function main() {
   const config = readConfig(process.env);
   const logger = createLogger(config);
+  let database: ReturnType<typeof createDatabase>;
+  try { database = createDatabase(readLocalDatabaseConfig(process.env)); }
+  catch { throw new ConfigurationError(["SCHOOLNEST_DB_HOST", "SCHOOLNEST_DB_PORT", "SCHOOLNEST_DB_PASSWORD", "NODE_ENV"]); }
+  const databaseStatus = createDatabaseReadiness(database.check);
   let ready = false;
   let stopping = false;
-  const server = createServer(createApp({ config, logger, isHttpReady: () => ready }));
+  const server = createServer(createApp({ config, logger, isHttpReady: () => ready, databaseStatus }));
   // Bounded HTTP timeouts; proxy/TLS settings and workload-specific limits come later.
   server.headersTimeout = 15_000;
   server.requestTimeout = 30_000;
@@ -30,9 +37,14 @@ function main() {
     }, 10_000);
     timer.unref();
     server.close((error) => {
-      clearTimeout(timer);
       if (error) process.exitCode = 1;
-      logger.info("api_shutdown_complete");
+      void database.close().catch(() => {
+        logger.error("database_shutdown_failed");
+        process.exitCode = 1;
+      }).finally(() => {
+        clearTimeout(timer);
+        logger.info("api_shutdown_complete");
+      });
     });
     server.closeIdleConnections();
   }

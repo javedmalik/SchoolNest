@@ -1,0 +1,21 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["schoolnest"]
+}
+
+// Infrastructure metadata only. No tenant or school records in Phase 01C.
+model DatabaseFoundation {
+  id              Int      @id @db.SmallInt
+  schemaVersion   Int      @map("schema_version")
+  installedAt     DateTime @default(now()) @map("installed_at") @db.Timestamptz(3)
+
+  @@map("database_foundation")
+  @@schema("schoolnest")
+}

@@ -15,9 +15,9 @@ export function healthRoutes(service: HealthService, versioned: boolean) {
       sendSuccess(res, service.live());
     } else res.status(200).json(service.live());
   });
-  router.get("/ready", (req, res, next) => {
+  router.get("/ready", async (req, res, next) => {
     if (versioned) parseInput(emptyQuery, req.query);
-    const result = service.ready();
+    const result = await service.ready();
     if (versioned) {
       if (result.status !== "ready") return next(new AppError("SERVICE_UNAVAILABLE"));
       sendSuccess(res, result);

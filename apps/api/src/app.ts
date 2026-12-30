@@ -9,7 +9,9 @@ import { createHealthService } from "./modules/health/health.service.ts";
 import { healthRoutes } from "./modules/health/health.routes.ts";
 import { createV1Router } from "./routes/v1/index.ts";
 
-type AppOptions = { config?: ApiConfig; logger?: Logger; isHttpReady?: () => boolean };
+import type { DatabaseStatus } from "./infrastructure/database/readiness.ts";
+
+type AppOptions = { databaseStatus?: () => Promise<DatabaseStatus>; config?: ApiConfig; logger?: Logger; isHttpReady?: () => boolean };
 
 export function createApp(options: AppOptions = {}) {
   const config = options.config ?? readConfig(process.env);
@@ -19,7 +21,7 @@ export function createApp(options: AppOptions = {}) {
   app.set("strict routing", true);
   app.use(requestContext(logger));
   configureSecurity(app, config);
-  const health = createHealthService(options.isHttpReady ?? (() => true));
+  const health = createHealthService(options.isHttpReady ?? (() => true), options.databaseStatus);
   app.use("/health", healthRoutes(health, false));
   app.use("/api/v1", createV1Router(health));
   app.use(notFound);
