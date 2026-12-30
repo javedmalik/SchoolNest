@@ -32,7 +32,11 @@
       "persistent": true,
       "passThroughEnv": [
         "PORT",
-        "HOST"
+        "HOST",
+        "NODE_ENV",
+        "API_LOG_LEVEL",
+        "API_JSON_LIMIT_BYTES",
+        "API_CORS_ORIGINS"
       ]
     }
   },

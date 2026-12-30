@@ -1,4 +1,4 @@
-# School Nest — Phase 01A (Docker-free revision)
+# School Nest — Phase 01B (Docker-free backend foundation)
 Monorepo and local development environment | 29 December 2026
 
 ## Scope
@@ -61,4 +61,4 @@ Review changed files and verify .env is ignored before committing. Do not force-
 - [ ] .env remains ignored; CI passes on the selected repository.
 - [ ] No Docker scripts/services, no real data, no paid services.
 
-Next: Phase 01B — formal Express backend foundation. Phase 01C will introduce Prisma, a controlled shadow database strategy (no CREATEDB to runtime roles), versioned migrations and real database tests. Redis/BullMQ remain Phase 01D. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant-level RLS and permission policies remain future gates.
+Phase 01B introduces modular Express configuration, validation, Pino logging, Helmet, CORS, request IDs, versioned envelopes and HTTP-only readiness. See docs/PHASE_01B.md for the contract and acceptance. Optionally copy apps/api/.env.example into apps/api/.env for API configuration only; the root .env remains for the verifier. Phase 01C will introduce Prisma, a controlled shadow database strategy (no CREATEDB to runtime roles), versioned migrations and real database tests. Redis/BullMQ remain Phase 01D. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant-level RLS and permission policies remain future gates.

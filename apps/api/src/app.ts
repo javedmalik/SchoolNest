@@ -1,17 +1,28 @@
 import express from "express";
+import type { Logger } from "pino";
+import { readConfig, type ApiConfig } from "./config/env.ts";
+import { createLogger } from "./infrastructure/logging/logger.ts";
+import { requestContext } from "./common/middleware/request-context.ts";
+import { configureSecurity } from "./common/middleware/security.ts";
+import { errorHandler, notFound } from "./common/middleware/error-handler.ts";
+import { createHealthService } from "./modules/health/health.service.ts";
+import { healthRoutes } from "./modules/health/health.routes.ts";
+import { createV1Router } from "./routes/v1/index.ts";
 
-export function createApp() {
+type AppOptions = { config?: ApiConfig; logger?: Logger; isHttpReady?: () => boolean };
+
+export function createApp(options: AppOptions = {}) {
+  const config = options.config ?? readConfig(process.env);
+  const logger = options.logger ?? createLogger(config);
   const app = express();
-  app.disable("x-powered-by");
-  app.get("/health/live", (_req, res) => {
-    res.set("Cache-Control", "no-store").status(200).json({
-      status: "ok",
-      service: "school-nest-api",
-      check: "liveness",
-    });
-  });
-  app.use((_req, res) => {
-    res.set("Cache-Control", "no-store").status(404).json({ error: "NOT_FOUND" });
-  });
+  app.set("case sensitive routing", true);
+  app.set("strict routing", true);
+  app.use(requestContext(logger));
+  configureSecurity(app, config);
+  const health = createHealthService(options.isHttpReady ?? (() => true));
+  app.use("/health", healthRoutes(health, false));
+  app.use("/api/v1", createV1Router(health));
+  app.use(notFound);
+  app.use(errorHandler(logger));
   return app;
 }

@@ -1,10 +1,10 @@
 {
   "name": "@school-nest/api",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test",
@@ -12,10 +12,15 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "zod": "4.6.7",
+    "pino": "10.4.0",
+    "helmet": "9.0.0",
+    "cors": "2.8.6"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
-    "@types/node": "24.19.5"
+    "@types/node": "24.19.5",
+    "@types/cors": "2.8.19"
   }
 }
