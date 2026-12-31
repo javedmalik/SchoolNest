@@ -113,6 +113,7 @@ model User {
   updatedAt   DateTime           @default(now()) @map("updated_at") @db.Timestamptz(3)
   identities  LoginIdentity[]
   memberships SchoolMembership[]
+  passwordCredential PasswordCredential?
 
   @@map("users")
   @@schema("schoolnest")
@@ -147,5 +148,22 @@ model SchoolMembership {
   @@id([schoolId, userId], map: "school_memberships_pkey")
   @@index([userId, schoolId], map: "school_memberships_user_school_idx")
   @@map("school_memberships")
+  @@schema("schoolnest")
+}
+
+
+// Phase 01F-2A: closed credential control plane. No runtime grants.
+// Never project this model into client responses or request logs.
+model PasswordCredential {
+  userId             String   @id @map("user_id") @db.Uuid
+  passwordHash       String   @map("password_hash") @db.Text
+  passwordChangedAt  DateTime @default(now()) @map("password_changed_at") @db.Timestamptz(3)
+  mustChangePassword Boolean  @default(true) @map("must_change_password")
+  version            Int      @default(1)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "password_credentials_user_fk")
+
+  @@map("password_credentials")
   @@schema("schoolnest")
 }

@@ -13,6 +13,8 @@ import { PrismaTenantFailure, verifyPrismaTenantContext } from "./verify-prisma-
 
 import { IdentityMasterFailure, verifyIdentityMasterCatalog, verifyIdentityMasterRuntimeDenied, verifySyntheticIdentityMemberships } from "./verify-identity-master.mjs";
 
+import { PasswordCredentialFailure, verifyPasswordCredentialCatalog, verifyPasswordCredentialRuntimeDenied, verifySyntheticPasswordCredentials } from "./verify-password-credentials.mjs";
+
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
   if (!["dev", "test"].includes(target) || !["app", "migrator"].includes(kind))
@@ -100,7 +102,7 @@ async function verify(target, config) {
   runPrisma("status", migrator);
   // Check the exact applied migration bytes, not just its name.
   await withConnection(migrator, async client => {
-    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation"]) {
+    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation", "20261231000300_password_credential_foundation"]) {
       const expected = createHash("sha256").update(readFileSync(
         new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
       const { rows } = await client.query(
@@ -115,7 +117,10 @@ async function verify(target, config) {
     console.log("PASS: " + target + " — RLS policies, FORCE owner enforcement, function and composite keys/FK/index");
     await verifyIdentityMasterCatalog(client, migrator.user);
     console.log("PASS: " + target + " — identity and membership catalog, keys, enums, indexes and owner-only grants");
+    await verifyPasswordCredentialCatalog(client, migrator.user);
+    console.log("PASS: " + target + " — credential catalog, keys, defaults and owner-only grants");
     if (target === "test") {
+      await verifySyntheticPasswordCredentials(client);
       await verifySyntheticIdentityMemberships(client);
       await verifySyntheticSchools(client);
       console.log("PASS: test — synthetic school defaults, constraints and rollback");
@@ -152,6 +157,8 @@ async function verify(target, config) {
     console.log("PASS: " + target + " — school registry denied to runtime (table, column, type and actual query)");
     await verifyIdentityMasterRuntimeDenied(client);
     console.log("PASS: " + target + " — identity and membership runtime table, column and enum access denied");
+    await verifyPasswordCredentialRuntimeDenied(client);
+    console.log("PASS: " + target + " — credential runtime table, column and password hash access denied");
     await verifyTenantRlsRuntime(client, target);
     console.log("PASS: " + target + " — synthetic RLS runtime privilege boundary");
     if (target === "test") await verifySyntheticTenantIsolation(client, console.log);
@@ -173,15 +180,15 @@ async function main() {
     runPrisma("deploy", migrator);
   }
   await verify(target, config);
-  console.log("PASS: Phase 01F-1 " + target + " database foundation");
+  console.log("PASS: Phase 01F-2A " + target + " database foundation");
 }
 
 if (import.meta.main) {
   try { await main(); }
   catch (error) {
     // Do not expose arbitrary pg/Prisma error messages, SQL, connection URL or credentials.
-    console.error("FAIL: Phase 01F-1 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
-    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure || error instanceof PrismaTenantFailure || error instanceof IdentityMasterFailure) console.error(error.message);
+    console.error("FAIL: Phase 01F-2A local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
+    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure || error instanceof PrismaTenantFailure || error instanceof IdentityMasterFailure || error instanceof PasswordCredentialFailure) console.error(error.message);
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) console.error("Database error code: " + error.code);
     process.exitCode = 1;
   }

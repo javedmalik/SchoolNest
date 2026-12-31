@@ -1,4 +1,4 @@
-# School Nest — Phase 01F-1 (native backend, Docker Redis)
+# School Nest — Phase 01F-2A (native backend, Docker Redis)
 Monorepo and local development environment | 31 December 2026
 
 ## Scope
@@ -73,3 +73,6 @@ See [docs/PHASE_01E_3.md](docs/PHASE_01E_3.md) for the Express request boundary 
 
 ## Phase 01F-1
 See [docs/PHASE_01F_1.md](docs/PHASE_01F_1.md) for the global user, login-identity and multi-school membership database foundation. New migration must be applied and verified on schoolnest_test first. No auth endpoints, password/token/OTP, RBAC, runtime grants, new dependencies or Docker changes. Development migration remains gated by test verification and owner approval.
+
+## Phase 01F-2A
+Owner approved School Nest-managed authentication and Argon2id (64 MiB, 3 passes, p=1, subject to benchmarking). See [docs/PHASE_01F_2A.md](docs/PHASE_01F_2A.md). One optional global password credential per user, closed owner-only in test and dev. No hashing service, active authentication, secrets, runtime grants or real credentials in this checkpoint. Apply the new migration to schoolnest_test and verify first; development migration requires test acceptance.
