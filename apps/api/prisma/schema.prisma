@@ -114,6 +114,12 @@ model User {
   identities  LoginIdentity[]
   memberships SchoolMembership[]
   passwordCredential PasswordCredential?
+  authSessions AuthSession[]
+  authChallenges AuthChallenge[]
+  authMfa AuthMfa?
+  authRecoveryCodes AuthRecoveryCode[]
+  authEvents AuthEvent[]
+  authPlatformAdmin AuthPlatformAdmin?
 
   @@map("users")
   @@schema("schoolnest")
@@ -145,6 +151,8 @@ model SchoolMembership {
   school    School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "school_memberships_school_fk")
   user      User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "school_memberships_user_fk")
 
+  authRoles AuthSchoolRole[]
+
   @@id([schoolId, userId], map: "school_memberships_pkey")
   @@index([userId, schoolId], map: "school_memberships_user_school_idx")
   @@map("school_memberships")
@@ -165,5 +173,111 @@ model PasswordCredential {
   user               User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "password_credentials_user_fk")
 
   @@map("password_credentials")
+  @@schema("schoolnest")
+}
+
+// Phase 01F auth control plane; use the dedicated repository, never tenant app.
+model AuthRole {
+  code String @id @map("role_code")
+  requiresMfa Boolean @map("requires_mfa")
+  permissions AuthRolePermission[]
+  assignments AuthSchoolRole[]
+  @@map("auth_roles")
+  @@schema("schoolnest")
+}
+model AuthRolePermission {
+  roleCode String @map("role_code")
+  permissionCode String @map("permission_code")
+  role AuthRole @relation(fields:[roleCode], references:[code], onDelete:Restrict, onUpdate:NoAction)
+  @@id([roleCode,permissionCode])
+  @@map("auth_role_permissions")
+  @@schema("schoolnest")
+}
+model AuthSchoolRole {
+  schoolId String @map("school_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  roleCode String @map("role_code")
+  role AuthRole @relation(fields:[roleCode],references:[code],onDelete:Restrict,onUpdate:NoAction)
+  membership SchoolMembership @relation(fields:[schoolId,userId],references:[schoolId,userId],onDelete:Restrict,onUpdate:Restrict,map:"auth_school_roles_membership_fk")
+  @@id([schoolId,userId,roleCode])
+  @@index([userId,schoolId],map:"auth_school_roles_user_idx")
+  @@map("auth_school_roles")
+  @@schema("schoolnest")
+}
+model AuthPlatformAdmin {
+  userId String @id @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@map("auth_platform_admins")
+  @@schema("schoolnest")
+}
+model AuthSession {
+  id String @id @map("session_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  credentialVersion Int @map("credential_version")
+  authMethod String @map("auth_method")
+  mfaAt DateTime? @map("mfa_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  refreshTokens AuthRefreshToken[]
+  @@index([userId,id],map:"auth_sessions_user_idx")
+  @@map("auth_sessions")
+  @@schema("schoolnest")
+}
+model AuthRefreshToken {
+  hash String @id @map("token_hash")
+  sessionId String @map("session_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(3)
+  session AuthSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@index([sessionId],map:"auth_refresh_session_idx")
+  @@map("auth_refresh_tokens")
+  @@schema("schoolnest")
+}
+model AuthChallenge {
+  id String @id @map("challenge_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  purpose String
+  digest String
+  credentialVersion Int @map("credential_version")
+  attempts Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@index([userId,purpose],map:"auth_challenges_user_idx")
+  @@map("auth_challenges")
+  @@schema("schoolnest")
+}
+model AuthMfa {
+  userId String @id @map("user_id") @db.Uuid
+  encryptedSecret String @map("encrypted_secret")
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  lastStep BigInt @default(-1) @map("last_step")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@map("auth_mfa")
+  @@schema("schoolnest")
+}
+model AuthRecoveryCode {
+  userId String @map("user_id") @db.Uuid
+  digest String
+  usedAt DateTime? @map("used_at") @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@id([userId,digest])
+  @@map("auth_recovery_codes")
+  @@schema("schoolnest")
+}
+model AuthEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @map("event_id") @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  code String @map("event_code")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user User? @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@index([userId,createdAt],map:"auth_events_user_idx")
+  @@map("auth_events")
   @@schema("schoolnest")
 }

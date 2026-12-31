@@ -15,6 +15,8 @@ import { IdentityMasterFailure, verifyIdentityMasterCatalog, verifyIdentityMaste
 
 import { PasswordCredentialFailure, verifyPasswordCredentialCatalog, verifyPasswordCredentialRuntimeDenied, verifySyntheticPasswordCredentials } from "./verify-password-credentials.mjs";
 
+import { verifyAuthCatalog } from "./verify-auth-catalog.mjs";
+
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
   if (!["dev", "test"].includes(target) || !["app", "migrator"].includes(kind))
@@ -102,7 +104,7 @@ async function verify(target, config) {
   runPrisma("status", migrator);
   // Check the exact applied migration bytes, not just its name.
   await withConnection(migrator, async client => {
-    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation", "20261231000300_password_credential_foundation"]) {
+    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation", "20261231000300_password_credential_foundation", "20261231000400_auth_sessions_rbac"]) {
       const expected = createHash("sha256").update(readFileSync(
         new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
       const { rows } = await client.query(
@@ -118,6 +120,8 @@ async function verify(target, config) {
     await verifyIdentityMasterCatalog(client, migrator.user);
     console.log("PASS: " + target + " — identity and membership catalog, keys, enums, indexes and owner-only grants");
     await verifyPasswordCredentialCatalog(client, migrator.user);
+    await verifyAuthCatalog(client, app.user, target === "test");
+    console.log("PASS: " + target + " — authentication catalog ACL boundary");
     console.log("PASS: " + target + " — credential catalog, keys, defaults and owner-only grants");
     if (target === "test") {
       await verifySyntheticPasswordCredentials(client);
@@ -173,21 +177,24 @@ async function main() {
   const config = readConfig(process.env);
   if (command === "migrate") {
     // Re-check test migration status and privileges before any dev migration.
-    if (target === "dev") await verify("test", config);
+    if (target === "dev") {
+      requireTrue(process.env.SCHOOLNEST_AUTH_DEV_MIGRATION_APPROVED === "YES", "Phase 01F development migration is gated; complete test acceptance first.");
+      await verify("test", config);
+    }
     const migrator = selectTarget(target, "migrator", config);
     await verifyIdentity(migrator, true);
     await verifyIdentity(selectTarget(target, "app", config), false);
     runPrisma("deploy", migrator);
   }
   await verify(target, config);
-  console.log("PASS: Phase 01F-2A " + target + " database foundation");
+  console.log("PASS: Phase 01F authentication " + target + " database foundation");
 }
 
 if (import.meta.main) {
   try { await main(); }
   catch (error) {
     // Do not expose arbitrary pg/Prisma error messages, SQL, connection URL or credentials.
-    console.error("FAIL: Phase 01F-2A local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
+    console.error("FAIL: Phase 01F authentication local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
     if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure || error instanceof PrismaTenantFailure || error instanceof IdentityMasterFailure || error instanceof PasswordCredentialFailure) console.error(error.message);
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) console.error("Database error code: " + error.code);
     process.exitCode = 1;

@@ -3,6 +3,7 @@ const catalog = {
   INVALID_JSON: { status: 400, message: "Request body must be valid JSON." },
   INVALID_REQUEST: { status: 400, message: "Invalid request." },
   CORS_ORIGIN_DENIED: { status: 403, message: "Origin is not allowed." },
+  RATE_LIMITED: { status: 429, message: "Too many requests. Try again later." },
   AUTHENTICATION_REQUIRED: { status: 401, message: "Authentication is required." },
   INVALID_TENANT_SELECTOR: { status: 400, message: "A valid school selector is required." },
   TENANT_ACCESS_DENIED: { status: 403, message: "School access is denied." },

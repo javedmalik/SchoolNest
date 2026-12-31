@@ -22,7 +22,7 @@ export function configureSecurity(app: Express, config: ApiConfig) {
       return callback(new AppError("CORS_ORIGIN_DENIED"));
     },
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-School-Id"],
     exposedHeaders: ["X-Request-Id"],
     credentials: false,
     maxAge: 600,

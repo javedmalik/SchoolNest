@@ -1,11 +1,11 @@
-# School Nest — Phase 01F-2A (native backend, Docker Redis)
+# School Nest — Phase 01F-2B (native backend, Docker Redis)
 Monorepo and local development environment | 31 December 2026
 
 ## Scope
 Phase 00 PRD and architecture remain authoritative, with user-approved PostgreSQL 19 and native PostgreSQL/Node development superseding the original PostgreSQL 17 Docker setup; the owner subsequently selected Docker for Redis only. Phase 00A brand assets will be integrated in Phase 01G. Node.js 24, pnpm 11.25.0, Turbo 2.11.17, TypeScript 5.9.3 and Express 5.3.0 remain pinned. No real school or child data.
 
 ## Windows prerequisites
-- Node.js 24 LTS (latest patched 24.x), npm, Git, VS Code, PowerShell.
+- Node.js 24 LTS (latest patched 24.x; minimum 24.7.0 for native Argon2id), npm, Git, VS Code, PowerShell.
 - Native PostgreSQL 19 on localhost:5432; pgAdmin 4 and psql available on PATH.
 - Free API port 4000. Redis is introduced in Phase 01D; see docs/PHASE_01D.md.
 - Docker Desktop (local Linux containers) for Redis only; no PostgreSQL or API container.
@@ -76,3 +76,9 @@ See [docs/PHASE_01F_1.md](docs/PHASE_01F_1.md) for the global user, login-identi
 
 ## Phase 01F-2A
 Owner approved School Nest-managed authentication and Argon2id (64 MiB, 3 passes, p=1, subject to benchmarking). See [docs/PHASE_01F_2A.md](docs/PHASE_01F_2A.md). One optional global password credential per user, closed owner-only in test and dev. No hashing service, active authentication, secrets, runtime grants or real credentials in this checkpoint. Apply the new migration to schoolnest_test and verify first; development migration requires test acceptance.
+
+## Phase 01F-2B
+See [docs/PHASE_01F_2B.md](docs/PHASE_01F_2B.md). Built-in asynchronous Node.js Argon2id, approved 64 MiB / 3 passes / p=1, bounded to two concurrent operations per process. No new dependency, no new migration, no credentials or public login paths. Run pnpm check, pnpm auth:benchmark, pnpm infra:verify and pnpm db:verify:test. Only after test acceptance run pnpm db:verify:dev (read-only).
+
+### Phase 01F consolidated auth candidate
+See [Phase 01F consolidated setup and verification](docs/PHASE_01F_CONSOLIDATED.md). This update is test-only: provision the restricted auth login, configure ignored test secrets, migrate schoolnest_test first, run the integration command, then request approval for any dev migration. Do not enable live authentication until provider and security gates are complete.

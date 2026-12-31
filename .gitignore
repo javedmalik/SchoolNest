@@ -23,3 +23,5 @@ apps/api/src/generated/prisma/
 
 # Private Docker Redis configs and generated passwords
 .redis-local/
+
+!.env.auth-test.example

@@ -14,20 +14,22 @@
     "db:validate": "node scripts/prisma-codegen.mjs validate"
   },
   "dependencies": {
-    "express": "5.3.0",
-    "zod": "4.6.7",
-    "pino": "10.4.0",
-    "helmet": "9.0.0",
-    "cors": "2.8.6",
-    "@prisma/client": "7.10.1",
     "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@school-nest/queue": "workspace:*",
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "otplib": "13.6.0",
     "pg": "8.23.1",
-    "@school-nest/queue": "workspace:*"
+    "pino": "10.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
-    "@types/cors": "2.8.19",
     "prisma": "7.10.1"
   }
 }

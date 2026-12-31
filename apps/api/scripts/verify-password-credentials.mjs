@@ -1,6 +1,7 @@
 // Database-only checkpoint. This module is not an authentication service and
 // must never be mounted in the API. No real password or hash is logged.
 import { randomBytes, randomUUID } from "node:crypto";
+import { hashPassword, verifyPassword } from "../src/modules/authentication/password-hashing.ts";
 
 export class PasswordCredentialFailure extends Error {}
 function requireTrue(condition,message) {
@@ -85,7 +86,7 @@ export async function verifyPasswordCredentialRuntimeDenied(client) {
 
 // Random canonical PHC-shaped test data, NOT a derived password hash. It is
 // never seeded, printed, used for sign-in or returned to an API caller.
-// Real hashing and verification are the next checkpoint.
+// Used for negative constraints only; positive fixtures use the actual service.
 function syntheticPhc() {
   const b64=n=>randomBytes(n).toString("base64").replace(/=+$/,"");
   return "$argon2id$v=19$m=65536,t=3,p=1$"+b64(16)+"$"+b64(32);
@@ -101,8 +102,17 @@ export async function verifySyntheticPasswordCredentials(client,log=console.log)
     r.session_role===r.role && r.major===19 &&
     [r.rolsuper,r.rolbypassrls,r.rolcreatedb,r.rolcreaterole,r.rolreplication].every(v=>v===false),
     "Synthetic credentials require PostgreSQL 19 test migrator.");
-  const a=randomUUID(),b=randomUUID(),phc=syntheticPhc();
-  const insert="INSERT INTO schoolnest.password_credentials(user_id,password_hash) VALUES($1,$2) RETURNING must_change_password,version,password_changed_at,created_at,updated_at";
+  // Real service interoperability with current SQL CHECK; these are
+  // random synthetic inputs, never a real user's password. Compute before
+  // opening the rollback-only transaction. Never print an encoded hash.
+  const a=randomUUID(),b=randomUUID();
+  const testPassword=randomBytes(32).toString("hex");
+  const replacementPassword=randomBytes(32).toString("hex");
+  const phc=await hashPassword(testPassword);
+  const replacement=await hashPassword(replacementPassword);
+  requireTrue(await verifyPassword(testPassword,phc) && await verifyPassword(replacementPassword,replacement),
+    "Synthetic Argon2id service verification failed.");
+  const insert="INSERT INTO schoolnest.password_credentials(user_id,password_hash) VALUES($1,$2) RETURNING must_change_password,version,password_changed_at,created_at,updated_at,password_hash=$2 AS exact";
   async function reject(sql,params,code,label) {
     await client.query("SAVEPOINT password_negative");
     let actual;
@@ -121,12 +131,13 @@ export async function verifySyntheticPasswordCredentials(client,log=console.log)
     const {rows:[absent]}=await client.query("SELECT NOT EXISTS(SELECT 1 FROM schoolnest.password_credentials WHERE user_id=$1) AS absent",[b]);
     requireTrue(absent?.absent===true,"OTP-only account unexpectedly has a credential.");
     const {rows:[first]}=await client.query(insert,[a,phc]);
-    requireTrue(first?.must_change_password===true && first.version===1 &&
+    requireTrue(first?.must_change_password===true && first.version===1 && first.exact===true &&
       first.created_at && first.updated_at && first.password_changed_at &&
       new Date(first.created_at).getTime()===new Date(first.updated_at).getTime() &&
       new Date(first.created_at).getTime()===new Date(first.password_changed_at).getTime(),
       "Credential defaults or timestamps invalid.");
     log("PASS: test — optional one-to-one credential, reset-required default and timestamps");
+    log("PASS: test — real Argon2id service hash accepted by existing credential constraint (synthetic only)");
     await reject(insert,[a,syntheticPhc()],"23505","duplicate user credential");
     await reject(insert,[randomUUID(),syntheticPhc()],"23503","orphan credential");
     await reject(insert,[b,null],"23502","null credential");
@@ -148,9 +159,8 @@ export async function verifySyntheticPasswordCredentials(client,log=console.log)
     await reject("UPDATE schoolnest.password_credentials SET updated_at=password_changed_at-interval '1 second' WHERE user_id=$1",[a],"23514","invalid update time");
     await reject("DELETE FROM schoolnest.users WHERE user_id=$1",[a],"23001","restricted account deletion");
     log("PASS: test — approved Argon2id PHC profile, uniqueness, restricted FK and timestamp constraints");
-    // The owner simulates replacement with a different synthetic PHC only.
+    // The owner simulates replacement with a second real hash of synthetic input.
     // No real password change/reset policy or login is implemented.
-    const replacement=syntheticPhc();
     const {rows:[updated]}=await client.query(`
       UPDATE schoolnest.password_credentials SET password_hash=$2,must_change_password=false,
         version=version+1,password_changed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP

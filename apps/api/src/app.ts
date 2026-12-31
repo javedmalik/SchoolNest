@@ -1,4 +1,4 @@
-import express from "express";
+import express, { type Router } from "express";
 import type { Logger } from "pino";
 import { readConfig, type ApiConfig } from "./config/env.ts";
 import { createLogger } from "./infrastructure/logging/logger.ts";
@@ -11,7 +11,7 @@ import { createV1Router } from "./routes/v1/index.ts";
 
 import type { DatabaseStatus } from "./infrastructure/database/readiness.ts";
 
-type AppOptions = { redisStatus?: () => Promise<"up" | "down">; databaseStatus?: () => Promise<DatabaseStatus>; config?: ApiConfig; logger?: Logger; isHttpReady?: () => boolean };
+type AppOptions = { testAuthRouter?: Router; redisStatus?: () => Promise<"up" | "down">; databaseStatus?: () => Promise<DatabaseStatus>; config?: ApiConfig; logger?: Logger; isHttpReady?: () => boolean };
 
 export function createApp(options: AppOptions = {}) {
   const config = options.config ?? readConfig(process.env);
@@ -23,6 +23,10 @@ export function createApp(options: AppOptions = {}) {
   configureSecurity(app, config);
   const health = createHealthService(options.isHttpReady ?? (() => true), options.databaseStatus, options.redisStatus);
   app.use("/health", healthRoutes(health, false));
+  if (options.testAuthRouter) {
+    if (config.environment !== "test" || !["127.0.0.1", "::1", "localhost"].includes(config.host)) throw new Error("Test auth only.");
+    app.use("/api/v1/auth", options.testAuthRouter);
+  }
   app.use("/api/v1", createV1Router(health));
   app.use(notFound);
   app.use(errorHandler(logger));
