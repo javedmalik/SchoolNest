@@ -1,4 +1,4 @@
-# School Nest — Phase 01E-3 (native backend, Docker Redis)
+# School Nest — Phase 01F-1 (native backend, Docker Redis)
 Monorepo and local development environment | 31 December 2026
 
 ## Scope
@@ -70,3 +70,6 @@ Use docs/PHASE_01D_DOCKER.md for the selected local Docker Redis setup, private 
 
 ## Phase 01E-3
 See [docs/PHASE_01E_3.md](docs/PHASE_01E_3.md) for the Express request boundary and transaction-local Prisma tenant context. No schema changes, real identity provider, new runtime grants or public tenant endpoints. Run `pnpm db:verify:test` first; only after it passes, run the read-only `pnpm db:verify:dev`.
+
+## Phase 01F-1
+See [docs/PHASE_01F_1.md](docs/PHASE_01F_1.md) for the global user, login-identity and multi-school membership database foundation. New migration must be applied and verified on schoolnest_test first. No auth endpoints, password/token/OTP, RBAC, runtime grants, new dependencies or Docker changes. Development migration remains gated by test verification and owner approval.

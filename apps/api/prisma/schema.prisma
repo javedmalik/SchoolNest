@@ -43,6 +43,8 @@ model School {
   createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
 
+  memberships SchoolMembership[]
+
   @@map("schools")
   @@schema("schoolnest")
 }
@@ -70,5 +72,80 @@ model TenantRlsProbeItem {
   @@id([schoolId, itemId], map: "tenant_rls_probe_items_pkey")
   @@index([schoolId, probeId], map: "tenant_rls_probe_items_parent_idx")
   @@map("tenant_rls_probe_items")
+  @@schema("schoolnest")
+}
+
+// Phase 01F-1: closed global identity control plane; no runtime grants.
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+
+  @@map("user_status")
+  @@schema("schoolnest")
+}
+
+enum LoginIdentityKind {
+  EMAIL
+  PHONE
+
+  @@map("login_identity_kind")
+  @@schema("schoolnest")
+}
+
+enum MembershipStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+
+  @@map("membership_status")
+  @@schema("schoolnest")
+}
+
+model User {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @map("user_id") @db.Uuid
+  displayName String             @map("display_name") @db.VarChar(200)
+  status      UserStatus         @default(PENDING)
+  version     Int                @default(1)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @map("updated_at") @db.Timestamptz(3)
+  identities  LoginIdentity[]
+  memberships SchoolMembership[]
+
+  @@map("users")
+  @@schema("schoolnest")
+}
+
+model LoginIdentity {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @map("identity_id") @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  kind            LoginIdentityKind
+  normalizedValue String            @map("normalized_value") @db.VarChar(254)
+  verifiedAt      DateTime?         @map("verified_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @default(now()) @map("updated_at") @db.Timestamptz(3)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "login_identities_user_fk")
+
+  @@unique([kind, normalizedValue], map: "login_identities_kind_value_key")
+  @@unique([userId, kind], map: "login_identities_user_kind_key")
+  @@map("login_identities")
+  @@schema("schoolnest")
+}
+
+model SchoolMembership {
+  schoolId  String           @map("school_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  status    MembershipStatus @default(PENDING)
+  version   Int              @default(1)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @map("updated_at") @db.Timestamptz(3)
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "school_memberships_school_fk")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "school_memberships_user_fk")
+
+  @@id([schoolId, userId], map: "school_memberships_pkey")
+  @@index([userId, schoolId], map: "school_memberships_user_school_idx")
+  @@map("school_memberships")
   @@schema("schoolnest")
 }
