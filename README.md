@@ -1,4 +1,4 @@
-# School Nest — Phase 01D (native backend, Docker Redis)
+# School Nest — Phase 01E-1 (native backend, Docker Redis)
 Monorepo and local development environment | 29 December 2026
 
 ## Scope
@@ -26,7 +26,7 @@ Install pnpm if needed: `npm install -g pnpm@11.25.0`. If PowerShell blocks npm.
 | schoolnest_dev | schoolnest_dev_migrator | schoolnest_dev_app |
 | schoolnest_test | schoolnest_test_migrator | schoolnest_test_app |
 
-Both databases share one local PostgreSQL 19 server; they are logically, not physically, isolated. Application schema: schoolnest. Migration roles own their own schema and may create objects; application roles may use the schema but cannot create objects. No role has superuser, CREATEDB, CREATEROLE, REPLICATION or BYPASSRLS. Each role has distinct SCRAM credentials. No business tables. Phase 01C adds a versioned infrastructure-only migration.
+Both databases share one local PostgreSQL 19 server; they are logically, not physically, isolated. Application schema: schoolnest. Migration roles own their own schema and may create objects; application roles may use the schema but cannot create objects. No role has superuser, CREATEDB, CREATEROLE, REPLICATION or BYPASSRLS. Each role has distinct SCRAM credentials. Phase 01C adds a versioned infrastructure-only migration. Phase 01E-1 adds the school tenant registry, with no runtime access and no seed records; see docs/PHASE_01E_1.md for the test-first migration and verification gates.
 
 ### Configure local verification
 Create an ignored root .env only if absent:

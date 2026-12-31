@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { readConfig, roles } from "../../../scripts/verify-infra.mjs";
 import { createDatabase } from "../src/infrastructure/database/database.ts";
+import { SchoolMasterFailure, verifySchoolMasterCatalog, verifySchoolMasterRuntimeDenied, verifySyntheticSchools } from "./verify-school-master.mjs";
 
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
@@ -75,7 +76,7 @@ function runPrisma(command, connection) {
     CHECKPOINT_DISABLE: "1", PRISMA_HIDE_UPDATE_MESSAGE: "1",
   });
   const r = spawnSync(process.execPath, [cli, "migrate", command], {
-    env, encoding: "utf8", windowsHide: true, timeout: 120_000, maxBuffer: 1024 * 1024,
+    env, cwd: fileURLToPath(new URL("../", import.meta.url)), encoding: "utf8", windowsHide: true, timeout: 120_000, maxBuffer: 1024 * 1024,
   });
   if (r.error || r.status !== 0) {
     const code = (r.stderr ?? "").match(/\bP\d{4}\b/)?.[0];
@@ -93,13 +94,20 @@ async function verify(target, config) {
   runPrisma("status", migrator);
   // Check the exact applied migration bytes, not just its name.
   await withConnection(migrator, async client => {
-    const name = "20261230000100_database_foundation";
-    const expected = createHash("sha256").update(readFileSync(
-      new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
-    const { rows } = await client.query(
-      `SELECT checksum FROM schoolnest._prisma_migrations
-       WHERE migration_name=$1 AND finished_at IS NOT NULL AND rolled_back_at IS NULL`, [name]);
-    requireTrue(rows.length === 1 && rows[0].checksum === expected, "Applied foundation migration checksum mismatch.");
+    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master"]) {
+      const expected = createHash("sha256").update(readFileSync(
+        new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
+      const { rows } = await client.query(
+        `SELECT checksum FROM schoolnest._prisma_migrations
+         WHERE migration_name=$1 AND finished_at IS NOT NULL AND rolled_back_at IS NULL`, [name]);
+      requireTrue(rows.length === 1 && rows[0].checksum === expected, "Applied migration checksum mismatch: " + name);
+    }
+    await verifySchoolMasterCatalog(client, migrator.user);
+    console.log("PASS: " + target + " — school registry schema, keys, lifecycle and PUBLIC privileges");
+    if (target === "test") {
+      await verifySyntheticSchools(client);
+      console.log("PASS: test — synthetic school defaults, constraints and rollback");
+    }
   });
   const db = createDatabase(app);
   try {
@@ -128,6 +136,8 @@ async function verify(target, config) {
     try { await client.query("SELECT 1 FROM schoolnest._prisma_migrations LIMIT 1"); }
     catch (error) { denied = error?.code === "42501"; }
     requireTrue(denied, "Expected migration history permission denial not confirmed.");
+    await verifySchoolMasterRuntimeDenied(client);
+    console.log("PASS: " + target + " — school registry denied to runtime (table, column, type and actual query)");
   });
   console.log("PASS: " + target + " — runtime read-only privileges and migration history denied");
 }
@@ -145,15 +155,15 @@ async function main() {
     runPrisma("deploy", migrator);
   }
   await verify(target, config);
-  console.log("PASS: Phase 01C " + target + " database foundation");
+  console.log("PASS: Phase 01E-1 " + target + " database foundation");
 }
 
 if (import.meta.main) {
   try { await main(); }
   catch (error) {
     // Do not expose arbitrary pg/Prisma error messages, SQL, connection URL or credentials.
-    console.error("FAIL: Phase 01C local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
-    if (error instanceof SafeFailure) console.error(error.message);
+    console.error("FAIL: Phase 01E-1 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
+    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure) console.error(error.message);
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) console.error("Database error code: " + error.code);
     process.exitCode = 1;
   }
