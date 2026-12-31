@@ -9,6 +9,8 @@ import { SchoolMasterFailure, verifySchoolMasterCatalog, verifySchoolMasterRunti
 
 import { TenantRlsFailure, verifyTenantRlsCatalog, verifyTenantRlsOwnerForced, verifyTenantRlsRuntime, verifySyntheticTenantIsolation } from "./verify-tenant-rls.mjs";
 
+import { PrismaTenantFailure, verifyPrismaTenantContext } from "./verify-prisma-tenant-context.mjs";
+
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
   if (!["dev", "test"].includes(target) || !["app", "migrator"].includes(kind))
@@ -148,6 +150,7 @@ async function verify(target, config) {
     if (target === "test") await verifySyntheticTenantIsolation(client, console.log);
   });
   console.log("PASS: " + target + " — runtime read-only privileges and migration history denied");
+  if (target === "test") await verifyPrismaTenantContext(app);
 }
 async function main() {
   const [command, target, extra] = process.argv.slice(2);
@@ -163,15 +166,15 @@ async function main() {
     runPrisma("deploy", migrator);
   }
   await verify(target, config);
-  console.log("PASS: Phase 01E-2 " + target + " database foundation");
+  console.log("PASS: Phase 01E-3 " + target + " database foundation");
 }
 
 if (import.meta.main) {
   try { await main(); }
   catch (error) {
     // Do not expose arbitrary pg/Prisma error messages, SQL, connection URL or credentials.
-    console.error("FAIL: Phase 01E-2 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
-    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure) console.error(error.message);
+    console.error("FAIL: Phase 01E-3 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
+    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure || error instanceof PrismaTenantFailure) console.error(error.message);
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) console.error("Database error code: " + error.code);
     process.exitCode = 1;
   }

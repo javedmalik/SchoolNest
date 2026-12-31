@@ -1,5 +1,5 @@
-# School Nest — Phase 01E-2 (native backend, Docker Redis)
-Monorepo and local development environment | 29 December 2026
+# School Nest — Phase 01E-3 (native backend, Docker Redis)
+Monorepo and local development environment | 31 December 2026
 
 ## Scope
 Phase 00 PRD and architecture remain authoritative, with user-approved PostgreSQL 19 and native PostgreSQL/Node development superseding the original PostgreSQL 17 Docker setup; the owner subsequently selected Docker for Redis only. Phase 00A brand assets will be integrated in Phase 01G. Node.js 24, pnpm 11.25.0, Turbo 2.11.17, TypeScript 5.9.3 and Express 5.3.0 remain pinned. No real school or child data.
@@ -61,9 +61,12 @@ Review changed files and verify .env is ignored before committing. Do not force-
 - [ ] .env remains ignored; CI passes on the selected repository.
 - [ ] No Docker scripts/services, no real data, no paid services.
 
-Phase 01B introduces modular Express configuration, validation, Pino logging, Helmet, CORS, request IDs, versioned envelopes and HTTP-only readiness. See docs/PHASE_01B.md for the historical contract and docs/PHASE_01D.md for current instructions. The API .env now also requires its own runtime-role password; the root .env remains for the local verifier and migrations. Phase 01C introduces Prisma 7.10.1, guarded versioned migrations and live local verification. No shadow DB is required for migrate deploy; migrate dev remains prohibited until a separately scoped shadow DB is approved. Phase 01D adds Redis/BullMQ and a separate worker. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant-level RLS and permission policies remain future gates.
+Phase 01B introduces modular Express configuration, validation, Pino logging, Helmet, CORS, request IDs, versioned envelopes and HTTP-only readiness. See docs/PHASE_01B.md for the historical contract and docs/PHASE_01D.md for current instructions. The API .env now also requires its own runtime-role password; the root .env remains for the local verifier and migrations. Phase 01C introduces Prisma 7.10.1, guarded versioned migrations and live local verification. No shadow DB is required for migrate deploy; migrate dev remains prohibited until a separately scoped shadow DB is approved. Phase 01D adds Redis/BullMQ and a separate worker. PostGIS and pgvector installation/compatibility with PostgreSQL 19 on Windows is pending. Tenant RLS canaries are established; real identity, membership, domain permissions and tenant-owned business tables remain future gates.
 
 ## Phase 01D
 Use docs/PHASE_01D_DOCKER.md for the selected local Docker Redis setup, private app-specific credentials, test-first Redis/BullMQ verification, worker startup, and outage recovery. Redis ports 6381/6382 avoid existing port 6379. No PostgreSQL migration in this phase.
 
 **Phase 01D local infrastructure update (Docker selected by owner):** Redis only runs in Docker Compose; all PostgreSQL and Node processes remain native. Follow docs/PHASE_01D_DOCKER.md instead of the WSL Redis installation section. Native Redis CI remains unchanged.
+
+## Phase 01E-3
+See [docs/PHASE_01E_3.md](docs/PHASE_01E_3.md) for the Express request boundary and transaction-local Prisma tenant context. No schema changes, real identity provider, new runtime grants or public tenant endpoints. Run `pnpm db:verify:test` first; only after it passes, run the read-only `pnpm db:verify:dev`.
