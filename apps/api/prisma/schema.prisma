@@ -46,3 +46,29 @@ model School {
   @@map("schools")
   @@schema("schoolnest")
 }
+
+// Phase 01E-2: synthetic-only RLS canaries, not domain records. No real school
+// identifiers or PII; future school-owned models must also FK to School.
+model TenantRlsProbe {
+  schoolId String @map("school_id") @db.Uuid
+  probeId  String @map("probe_id") @db.Uuid
+  marker   Int    @default(0) @db.SmallInt
+  items    TenantRlsProbeItem[]
+
+  @@id([schoolId, probeId], map: "tenant_rls_probes_pkey")
+  @@map("tenant_rls_probes")
+  @@schema("schoolnest")
+}
+
+model TenantRlsProbeItem {
+  schoolId String @map("school_id") @db.Uuid
+  itemId   String @map("item_id") @db.Uuid
+  probeId  String @map("probe_id") @db.Uuid
+  marker   Int    @default(0) @db.SmallInt
+  probe    TenantRlsProbe @relation(fields: [schoolId, probeId], references: [schoolId, probeId], onDelete: Restrict, onUpdate: Restrict, map: "tenant_rls_probe_items_parent_fk")
+
+  @@id([schoolId, itemId], map: "tenant_rls_probe_items_pkey")
+  @@index([schoolId, probeId], map: "tenant_rls_probe_items_parent_idx")
+  @@map("tenant_rls_probe_items")
+  @@schema("schoolnest")
+}

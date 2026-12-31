@@ -7,6 +7,8 @@ import { readConfig, roles } from "../../../scripts/verify-infra.mjs";
 import { createDatabase } from "../src/infrastructure/database/database.ts";
 import { SchoolMasterFailure, verifySchoolMasterCatalog, verifySchoolMasterRuntimeDenied, verifySyntheticSchools } from "./verify-school-master.mjs";
 
+import { TenantRlsFailure, verifyTenantRlsCatalog, verifyTenantRlsOwnerForced, verifyTenantRlsRuntime, verifySyntheticTenantIsolation } from "./verify-tenant-rls.mjs";
+
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
   if (!["dev", "test"].includes(target) || !["app", "migrator"].includes(kind))
@@ -94,7 +96,7 @@ async function verify(target, config) {
   runPrisma("status", migrator);
   // Check the exact applied migration bytes, not just its name.
   await withConnection(migrator, async client => {
-    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master"]) {
+    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation"]) {
       const expected = createHash("sha256").update(readFileSync(
         new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
       const { rows } = await client.query(
@@ -104,6 +106,9 @@ async function verify(target, config) {
     }
     await verifySchoolMasterCatalog(client, migrator.user);
     console.log("PASS: " + target + " — school registry schema, keys, lifecycle and PUBLIC privileges");
+    await verifyTenantRlsCatalog(client, migrator.user, app.user);
+    await verifyTenantRlsOwnerForced(client);
+    console.log("PASS: " + target + " — RLS policies, FORCE owner enforcement, function and composite keys/FK/index");
     if (target === "test") {
       await verifySyntheticSchools(client);
       console.log("PASS: test — synthetic school defaults, constraints and rollback");
@@ -138,6 +143,9 @@ async function verify(target, config) {
     requireTrue(denied, "Expected migration history permission denial not confirmed.");
     await verifySchoolMasterRuntimeDenied(client);
     console.log("PASS: " + target + " — school registry denied to runtime (table, column, type and actual query)");
+    await verifyTenantRlsRuntime(client, target);
+    console.log("PASS: " + target + " — synthetic RLS runtime privilege boundary");
+    if (target === "test") await verifySyntheticTenantIsolation(client, console.log);
   });
   console.log("PASS: " + target + " — runtime read-only privileges and migration history denied");
 }
@@ -155,15 +163,15 @@ async function main() {
     runPrisma("deploy", migrator);
   }
   await verify(target, config);
-  console.log("PASS: Phase 01E-1 " + target + " database foundation");
+  console.log("PASS: Phase 01E-2 " + target + " database foundation");
 }
 
 if (import.meta.main) {
   try { await main(); }
   catch (error) {
     // Do not expose arbitrary pg/Prisma error messages, SQL, connection URL or credentials.
-    console.error("FAIL: Phase 01E-1 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
-    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure) console.error(error.message);
+    console.error("FAIL: Phase 01E-2 local database operation. Check credentials, PostgreSQL 19, role grants, and migration state.");
+    if (error instanceof SafeFailure || error instanceof SchoolMasterFailure || error instanceof TenantRlsFailure) console.error(error.message);
     if (error?.code && /^[0-9A-Z]{5}$/.test(error.code)) console.error("Database error code: " + error.code);
     process.exitCode = 1;
   }
