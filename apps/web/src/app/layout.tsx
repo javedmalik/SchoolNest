@@ -4,8 +4,8 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "School Nest | Design foundation",
-  description: "Local synthetic School Nest interface preview",
+  title: "School Nest | Local application foundation",
+  description: "Local synthetic design and authenticated test workspace",
   robots: { index: false, follow: false },
 };
 

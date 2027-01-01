@@ -1,3 +1,2 @@
-# Expo — Phase 01F
-
-Reserved; not implemented in Phase 01A.
+# School Nest Expo foundation (Phase 01H)
+Synthetic role previews; no authentication, personal data, offline records or API calls. Run from repository root: pnpm install --frozen-lockfile; pnpm check:mobile; pnpm dev:mobile. Android/iOS config included, Android JS export verified by the check. Native device builds, PRD compatibility and native auth/storage remain acceptance gates. See docs/PHASE_01G_3_TO_01H.md.

@@ -1,0 +1,26 @@
+{
+  "name": "@school-nest/mobile",
+  "version": "0.0.1",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "dev": "node scripts/isolated-expo.mjs dev",
+    "lint": "eslint App.tsx index.ts src",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/isolated-expo.mjs build",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "expo": "58.1.5",
+    "expo-font": "58.0.12",
+    "@expo-google-fonts/plus-jakarta-sans": "0.4.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  }
+}

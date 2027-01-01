@@ -13,7 +13,7 @@
     "lint": "pnpm queue:build && pnpm db:generate && turbo run lint",
     "typecheck": "pnpm queue:build && pnpm db:generate && turbo run typecheck",
     "test": "pnpm queue:build && pnpm db:generate && turbo run test",
-    "check": "pnpm security:verify && pnpm security:test && pnpm queue:build && pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate && pnpm security:bundle",
+    "check": "pnpm security:verify && pnpm security:test && pnpm queue:build && pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate && pnpm security:bundle && pnpm security:mobile-bundle",
     "infra:verify": "node --env-file-if-exists=.env scripts/verify-infra.mjs",
     "test:infra": "node --test scripts/verify-infra.test.mjs",
     "auth:benchmark": "pnpm --filter @school-nest/api exec node scripts/benchmark-password.mjs",
@@ -33,7 +33,11 @@
     "check:web": "pnpm security:verify && pnpm security:test && turbo run lint typecheck build test --filter=@school-nest/web && pnpm security:bundle",
     "security:verify": "node scripts/verify-boundaries.mjs",
     "security:test": "node --test scripts/security.test.mjs",
-    "security:bundle": "node scripts/verify-web-bundle.mjs"
+    "security:bundle": "node scripts/verify-web-bundle.mjs",
+    "auth:browser:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/browser-auth-test.mjs",
+    "dev:mobile": "pnpm security:verify && pnpm --filter @school-nest/mobile dev",
+    "check:mobile": "pnpm security:verify && turbo run lint typecheck build test --filter=@school-nest/mobile && pnpm security:mobile-bundle",
+    "security:mobile-bundle": "node scripts/verify-mobile-bundle.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.17",

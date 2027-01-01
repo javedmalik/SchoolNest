@@ -69,3 +69,10 @@ test("staged synthetic credential cannot be hidden by clean working copy", () =>
     assert.ok(scanGitFiles(dir).some(message => message.includes("staged credential-like token")));
   } finally { fs.rmSync(dir, {recursive:true,force:true}); }
 });
+
+test("only the local test gateway may inspect compile-time NODE_ENV",()=>{
+ const gateway=path.join(base,"src/app/api/session/route.ts");
+ assert.equal(sourceProblems(base,gateway,'if(process.env.NODE_ENV!=="development") return;',allowed).length,0);
+ assert.ok(sourceProblems(base,gateway,'const x=process.env.SCHOOLNEST_DB_PASSWORD',allowed).length);
+ assert.ok(sourceProblems(base,file,'const x=process.env.NODE_ENV',allowed).length);
+});

@@ -75,7 +75,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       <aside className="sidebar desktop-sidebar">
         <div className="sidebar-brand"><Brand /></div>
         <div className="school-label"><IconSchool size={18} aria-hidden /><span className="nav-text">Demo School</span></div>
-        <Navigation selected={selected.name} onSelect={select} />
+        <Navigation selected={selected.name} onSelect={select} /><a className="nav-link" href="/components"><IconAdjustments size={18}/><span className="nav-text">UI library</span></a>
       </aside>
       <div className="shell-content">
         <header className="topbar">
@@ -93,7 +93,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
               {effectiveMode === "dark" ? <IconSun size={19} aria-hidden /> : <IconMoon size={19} aria-hidden />}
             </button>
             <button className="icon-button" type="button" aria-label="Theme settings" aria-haspopup="dialog" aria-controls="theme-drawer" aria-expanded={drawer === "theme"} onClick={() => setDrawer("theme")}><IconAdjustments size={20} aria-hidden /></button>
-            <span className="preview-user" title="Synthetic preview, not authenticated"><IconUserCircle size={25} aria-hidden /><span>Preview</span></span>
+            <a className="nav-link" href="/sign-in" style={{width:"auto"}}>Sign in (test)</a><span className="preview-user" title="Synthetic preview, not authenticated"><IconUserCircle size={25} aria-hidden /><span>Preview</span></span>
           </div>
         </header>
         <main id="main" tabIndex={-1}>

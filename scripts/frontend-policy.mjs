@@ -9,8 +9,8 @@ export const policies = {
     dev: ["@tailwindcss/postcss", "@types/node", "@types/react", "@types/react-dom", "postcss", "tailwindcss"],
     imports: ["next", "react", "react-dom", "@tabler/icons-react", "@fontsource-variable/plus-jakarta-sans", "@school-nest/design-tokens", "tailwindcss"],
   },
-  // Expo is a placeholder. Update this policy before installing native dependencies.
-  "apps/mobile": { runtime: [], dev: [], imports: [] },
+  // Native SDK packages only; no backend modules or credentials.
+  "apps/mobile": { runtime: ["expo","expo-font","@expo-google-fonts/plus-jakarta-sans","react","react-native","react-native-safe-area-context","react-dom"], dev: ["@types/react","typescript"], imports: ["expo","expo-font","@expo-google-fonts/plus-jakarta-sans","react","react-native","react-native-safe-area-context"] },
   "packages/design-tokens": { runtime: [], dev: [], imports: [] },
   "packages/contracts": { runtime: [], dev: [], imports: [] },
   "packages/ui-web": { runtime: [], dev: [], imports: [] },
@@ -78,7 +78,15 @@ export function sourceProblems(base, file, source, imports) {
     }
     // The foundation preview has no environment configuration in executable source.
     // A reviewed public configuration module will be added with API integration.
-    if (ts.isIdentifier(node) && node.text === "process") errors.push("process access is not approved in frontend source");
+    if (ts.isIdentifier(node) && node.text === "process") {
+      // Only the exact compile-time NODE_ENV guard of the local test route is allowed.
+      // No arbitrary process.env access, destructuring, bracket syntax or client config.
+      const p=node.parent, gp=p?.parent;
+      const localTestGuard=path.relative(base,file).replaceAll(path.sep,"/")==="src/app/api/session/route.ts" &&
+        path.basename(base)==="web" && p && ts.isPropertyAccessExpression(p) && p.expression===node && p.name.text==="env" &&
+        gp && ts.isPropertyAccessExpression(gp) && gp.expression===p && gp.name.text==="NODE_ENV";
+      if(!localTestGuard) errors.push("process access is not approved in frontend source");
+    }
     if (ts.isIdentifier(node) && ["eval", "Function", "createRequire"].includes(node.text)) errors.push("dynamic code/module loader requires review");
     ts.forEachChild(node, visit);
   };

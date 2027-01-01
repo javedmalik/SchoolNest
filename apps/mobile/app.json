@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "School Nest",
+    "slug": "school-nest",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {"package": "com.schoolnest.app"},
+    "ios": {"bundleIdentifier": "com.schoolnest.app"},
+    "platforms": ["android", "ios"]
+  }
+}
