@@ -13,7 +13,7 @@
     "lint": "pnpm queue:build && pnpm db:generate && turbo run lint",
     "typecheck": "pnpm queue:build && pnpm db:generate && turbo run typecheck",
     "test": "pnpm queue:build && pnpm db:generate && turbo run test",
-    "check": "pnpm queue:build && pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate",
+    "check": "pnpm security:verify && pnpm security:test && pnpm queue:build && pnpm db:generate && turbo run lint typecheck build test && node --test scripts/verify-infra.test.mjs && pnpm db:validate && pnpm security:bundle",
     "infra:verify": "node --env-file-if-exists=.env scripts/verify-infra.mjs",
     "test:infra": "node --test scripts/verify-infra.test.mjs",
     "auth:benchmark": "pnpm --filter @school-nest/api exec node scripts/benchmark-password.mjs",
@@ -28,7 +28,12 @@
     "redis:verify": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=../../.env.redis-test scripts/verify-redis.mjs",
     "queue:verify": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=../../.env.redis-test scripts/verify-queue.mjs",
     "queue:smoke:dev": "pnpm queue:build && pnpm --filter @school-nest/worker exec node --env-file-if-exists=.env scripts/smoke-dev.mjs",
-    "auth:verify:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/verify-auth-test.mjs"
+    "auth:verify:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/verify-auth-test.mjs",
+    "dev:web": "pnpm security:verify && turbo run dev --filter=@school-nest/web",
+    "check:web": "pnpm security:verify && pnpm security:test && turbo run lint typecheck build test --filter=@school-nest/web && pnpm security:bundle",
+    "security:verify": "node scripts/verify-boundaries.mjs",
+    "security:test": "node --test scripts/security.test.mjs",
+    "security:bundle": "node scripts/verify-web-bundle.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.17",

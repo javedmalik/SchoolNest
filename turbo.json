@@ -6,12 +6,17 @@
         "^build"
       ],
       "outputs": [
-        "dist/**"
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "prisma/**",
         "prisma.config.ts"
+      ],
+      "env": [
+        "NEXT_TELEMETRY_DISABLED"
       ]
     },
     "lint": {
@@ -34,6 +39,10 @@
     },
     "dev": {
       "cache": false,
+      "persistent": true
+    },
+    "@school-nest/api#dev": {
+      "cache": false,
       "persistent": true,
       "passThroughEnv": [
         "PORT",
@@ -47,13 +56,45 @@
         "SCHOOLNEST_DB_PASSWORD",
         "SCHOOLNEST_REDIS_HOST",
         "SCHOOLNEST_REDIS_PORT",
+        "SCHOOLNEST_REDIS_PASSWORD"
+      ]
+    },
+    "@school-nest/worker#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "NODE_ENV",
+        "SCHOOLNEST_REDIS_HOST",
+        "SCHOOLNEST_REDIS_PORT",
         "SCHOOLNEST_REDIS_PASSWORD",
         "WORKER_LOG_LEVEL"
       ]
+    },
+    "@school-nest/web#dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@school-nest/web#build": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "@school-nest/web#typecheck": {
+      "cache": false,
+      "dependsOn": [
+        "build",
+        "^typecheck"
+      ],
+      "outputs": []
     }
   },
   "globalDependencies": [
     "tsconfig.base.json",
-    "eslint.config.mjs"
+    "eslint.config.mjs",
+    "packages/design-tokens/tokens.css",
+    "scripts/frontend-policy.mjs",
+    "scripts/verify-boundaries.mjs"
   ]
 }

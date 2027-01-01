@@ -25,3 +25,6 @@ apps/api/src/generated/prisma/
 .redis-local/
 
 !.env.auth-test.example
+
+# Next.js generated ambient declarations
+apps/web/next-env.d.ts

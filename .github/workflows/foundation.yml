@@ -12,12 +12,15 @@ jobs:
       TURBO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+        # Includes source policy, secret-pattern scan, negative tests and public-artifact scan.
       # Native disposable Redis on hosted CI runner; no Docker or developer secrets.
       - name: Install native Redis for integration tests
         run: |

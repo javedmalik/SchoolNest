@@ -1,0 +1,32 @@
+/* PreSkool Community palette, user-confirmed use; compact School Nest type scale. */
+:root {
+  --sn-primary: #3d5ee1;
+  --sn-primary-hover: #304fc7;
+  --sn-secondary: #6fccd8;
+  --sn-dark: #131022;
+  --sn-heading: #202c4b;
+  --sn-muted: #515b73;
+  --sn-border: #e9edf4;
+  --sn-surface: #ffffff;
+  --sn-background: #f6f8fb;
+  --sn-success: #1abe17;
+  --sn-success-text: #176d16;
+  --sn-warning: #eab300;
+  --sn-warning-text: #805700;
+  --sn-danger: #e82646;
+  --sn-danger-text: #b51b36;
+  --sn-info: #0f65cd;
+  --sn-primary-soft: #f2f5ff;
+  --sn-success-soft: #e8f9e8;
+  --sn-warning-soft: #fef8ea;
+  --sn-danger-soft: #fde9ed;
+  --sn-info-soft: #e7f1fc;
+  --sn-secondary-soft: #e8fcff;
+  --sn-sky-blue: #05c3fb;
+  --sn-sidebar: 252px;
+  --sn-sidebar-collapsed: 72px;
+  --sn-header: 56px;
+  --sn-radius: 6px;
+  --sn-body: .75rem;
+  --sn-mobile-body: .875rem;
+}

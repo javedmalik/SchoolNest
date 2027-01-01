@@ -1,0 +1,30 @@
+{
+  "name": "@school-nest/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/isolated-next.mjs dev",
+    "build": "node scripts/isolated-next.mjs build",
+    "start": "node scripts/isolated-next.mjs start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "6.0.2",
+    "@school-nest/design-tokens": "workspace:*",
+    "@tabler/icons-react": "3.65.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "postcss": "8.5.35",
+    "tailwindcss": "4.3.5"
+  }
+}
