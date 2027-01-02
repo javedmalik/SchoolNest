@@ -1,3 +1,4 @@
+import { createAdministration } from "../administration/administration.ts";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.ts";
 import { createRedisClient, readRedisConfig } from "@school-nest/queue";
@@ -8,7 +9,7 @@ import { createAuthService, type Delivery } from "./auth-service.ts";
 import { createAuthRouter } from "./auth-routes.ts";
 
 const increment = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n";
-export async function createTestAuthRuntime(env:NodeJS.ProcessEnv, delivery:Delivery) {
+export async function createTestAuthRuntime(env:NodeJS.ProcessEnv, delivery:Delivery, enableAdministration=false) {
   const keys=readAuthKeys(env), host=env.SCHOOLNEST_DB_HOST??"localhost", port=Number(env.SCHOOLNEST_DB_PORT??5432);
   const password=env.SCHOOLNEST_AUTH_TEST_DB_PASSWORD;
   if(!["localhost","127.0.0.1","::1"].includes(host)||!Number.isInteger(port)||port<1||port>65535||!password)
@@ -31,19 +32,26 @@ export async function createTestAuthRuntime(env:NodeJS.ProcessEnv, delivery:Deli
       AND NOT has_table_privilege(current_user,'schoolnest.auth_school_roles','INSERT')
       AND NOT has_table_privilege(current_user,'schoolnest.auth_events','SELECT') AS ok FROM pg_roles WHERE rolname=current_user`;
     if(!r?.ok) throw new Error("Auth role verification failed.");
+    if(enableAdministration){
+      const [a]=await db.$queryRaw<{ok:boolean}[]>`SELECT
+        has_function_privilege(current_user,'schoolnest.administration_call(uuid,uuid,uuid,text,jsonb)','EXECUTE')
+        AND NOT has_table_privilege(current_user,'schoolnest.school_setup_items','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        AND NOT has_table_privilege(current_user,'schoolnest.platform_grants','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS ok`;
+      if(!a?.ok) throw new Error("Administration role verification failed.");
+    }
     if(!await tenantDb.check()) throw new Error("Tenant database check failed.");
     const service=await createAuthService(db,keys,delivery);
     const router=createAuthRouter(service,async(route,ip,subject)=>{
       try {
         if(redis.status!=="ready") throw new Error("Redis unavailable.");
-        for(const [scope,value,max] of [["ip",ip,route==="refresh"?120:30],...(subject?[["subject",subject,5]]:[])] as [string,string,number][]) {
+        for(const [scope,value,max] of [["ip",ip,(route==="refresh"||route.startsWith("administration"))?120:30],...(subject?[["subject",subject,route==="administration-user"?120:5]]:[])] as [string,string,number][]) {
           const k=rc.prefix+":auth:limit:"+digest(keys.hmac,route+":"+scope,value);
           const n=Number(await redis.eval(increment,1,k,"300"));
           if(!Number.isSafeInteger(n)||n<1) throw new Error("Invalid limit result.");
           if(n>max) throw new AppError("RATE_LIMITED");
         }
       } catch(error) { if(error instanceof AppError) throw error; throw new AppError("SERVICE_UNAVAILABLE"); }
-    },tenantDb.client);
+    },tenantDb.client,enableAdministration?createAdministration(db):undefined);
     return {service,router,close:async()=>{redis.disconnect();await Promise.all([db.$disconnect(),tenantDb.close()]);},redis};
   } catch { redis.disconnect();await Promise.all([db.$disconnect(),tenantDb.close()]);throw new Error("Test authentication startup rejected."); }
 }

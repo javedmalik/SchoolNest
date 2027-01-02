@@ -37,7 +37,11 @@
     "auth:browser:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/browser-auth-test.mjs",
     "dev:mobile": "pnpm security:verify && pnpm --filter @school-nest/mobile dev",
     "check:mobile": "pnpm security:verify && turbo run lint typecheck build test --filter=@school-nest/mobile && pnpm security:mobile-bundle",
-    "security:mobile-bundle": "node scripts/verify-mobile-bundle.mjs"
+    "security:mobile-bundle": "node scripts/verify-mobile-bundle.mjs",
+    "admin:bootstrap:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/admin-local.mjs platform",
+    "admin:member:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/admin-local.mjs member",
+    "admin:serve:test": "pnpm queue:build && pnpm db:generate && node --env-file=.env --env-file=.env.auth-test apps/api/scripts/admin-local.mjs serve",
+    "admin:verify:test": "node --env-file=.env --env-file=.env.auth-test apps/api/scripts/verify-administration.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.17",

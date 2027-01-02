@@ -1,3 +1,4 @@
+import { parseAdministration, type Administration } from "../administration/administration.ts";
 import { Router, type Request } from "express";
 import { z } from "zod";
 import type { PrismaClient } from "../../generated/prisma/client.ts";
@@ -29,7 +30,7 @@ function bearer(req:Request) {
   if(headers.length!==1 || !value || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value) || value.length>2048) return null;
   return value.slice(7);
 }
-export function createAuthRouter(auth:AuthService, limit:Limit, tenantDatabase?:Pick<PrismaClient,"$transaction">) {
+export function createAuthRouter(auth:AuthService, limit:Limit, tenantDatabase?:Pick<PrismaClient,"$transaction">, administration?:Administration) {
   const router=Router({caseSensitive:true,strict:true});
   router.use((req,res,next)=>{
     res.set("Cache-Control","no-store");
@@ -119,6 +120,14 @@ export function createAuthRouter(auth:AuthService, limit:Limit, tenantDatabase?:
     await limit("platform-check",ip(req));
     if(!await auth.platformAdmin(await actor(req))) throw new AppError("TENANT_ACCESS_DENIED");
     return sendSuccess(res,{allowed:true});
+  });
+  if(administration) router.post("/administration",async(req,res)=>{
+    await limit("administration",ip(req));
+    const a=await actor(req), input=parseAdministration(req.body);
+    // School comes exclusively from the verified JWT. Explicit target IDs
+    // are accepted only for platform operations with separate grants.
+    await limit("administration-user",ip(req),a.user);
+    return sendSuccess(res,await administration(a,input));
   });
   router.use((err:unknown,_req:Request,_res:unknown,next:(e:unknown)=>void)=>{
     next(err instanceof PasswordHashError ? new AppError("SERVICE_UNAVAILABLE"):err);

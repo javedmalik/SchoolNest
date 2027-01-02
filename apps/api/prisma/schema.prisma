@@ -44,6 +44,13 @@ model School {
   updatedAt DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
 
   memberships SchoolMembership[]
+  subscription SchoolSubscription?
+  features SchoolFeature[]
+  adminProfile SchoolAdminProfile?
+  setupItems SchoolSetupItem[]
+  invitations SchoolInvitation[]
+  customRoles SchoolCustomRole[]
+  administrationEvents AdministrationEvent[]
 
   @@map("schools")
   @@schema("schoolnest")
@@ -120,6 +127,8 @@ model User {
   authRecoveryCodes AuthRecoveryCode[]
   authEvents AuthEvent[]
   authPlatformAdmin AuthPlatformAdmin?
+  sentInvitations SchoolInvitation[]
+  administrationEvents AdministrationEvent[]
 
   @@map("users")
   @@schema("schoolnest")
@@ -152,6 +161,7 @@ model SchoolMembership {
   user      User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "school_memberships_user_fk")
 
   authRoles AuthSchoolRole[]
+  customAssignments SchoolCustomAssignment[]
 
   @@id([schoolId, userId], map: "school_memberships_pkey")
   @@index([userId, schoolId], map: "school_memberships_user_school_idx")
@@ -182,6 +192,7 @@ model AuthRole {
   requiresMfa Boolean @map("requires_mfa")
   permissions AuthRolePermission[]
   assignments AuthSchoolRole[]
+  invitations SchoolInvitation[]
   @@map("auth_roles")
   @@schema("schoolnest")
 }
@@ -208,6 +219,7 @@ model AuthPlatformAdmin {
   userId String @id @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   user User @relation(fields:[userId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  grants PlatformGrant[]
   @@map("auth_platform_admins")
   @@schema("schoolnest")
 }
@@ -280,4 +292,135 @@ model AuthEvent {
   @@index([userId,createdAt],map:"auth_events_user_idx")
   @@map("auth_events")
   @@schema("schoolnest")
+}
+
+// Phase 02: administration control plane. Runtime operations use the reviewed
+// parameterized administration_call interface, not direct Prisma table access.
+model PlatformGrant {
+ userId String @map("user_id") @db.Uuid
+ permission String
+ admin AuthPlatformAdmin @relation(fields:[userId],references:[userId],onDelete:Restrict,onUpdate:NoAction)
+ @@id([userId,permission])
+ @@map("platform_grants")
+ @@schema("schoolnest")
+}
+model SaasPrice {
+ tier String
+ slab String
+ studentCap Int @map("student_cap")
+ monthlyPaise Int? @map("monthly_paise")
+ version Int @default(1)
+ subscriptions SchoolSubscription[]
+ @@id([tier,slab])
+ @@map("saas_prices")
+ @@schema("schoolnest")
+}
+model SchoolSubscription {
+ schoolId String @id @map("school_id") @db.Uuid
+ tier String
+ slab String
+ billingCycle String @map("billing_cycle")
+ status String @default("TRIAL")
+ trialEndsAt DateTime @default(dbgenerated("(CURRENT_TIMESTAMP + '30 days'::interval)")) @map("trial_ends_at") @db.Timestamptz(3)
+ version Int @default(1)
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ price SaasPrice @relation(fields:[tier,slab],references:[tier,slab],onDelete:Restrict,onUpdate:NoAction)
+ @@map("school_subscriptions")
+ @@schema("schoolnest")
+}
+model SchoolFeature {
+ schoolId String @map("school_id") @db.Uuid
+ feature String
+ enabled Boolean
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ @@id([schoolId,feature])
+ @@map("school_features")
+ @@schema("schoolnest")
+}
+model SchoolAdminProfile {
+ schoolId String @id @map("school_id") @db.Uuid
+ board String @default("") @db.VarChar(80)
+ udiseCode String @default("") @map("udise_code") @db.VarChar(32)
+ address String @default("") @db.VarChar(400)
+ primaryColor String @default("#3D5EE1") @map("primary_color") @db.VarChar(7)
+ version Int @default(1)
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ @@map("school_admin_profiles")
+ @@schema("schoolnest")
+}
+model SchoolSetupItem {
+ schoolId String @map("school_id") @db.Uuid
+ itemId String @default(dbgenerated("gen_random_uuid()")) @map("item_id") @db.Uuid
+ kind String
+ parentId String? @map("parent_id") @db.Uuid
+ parentKind String? @map("parent_kind")
+ label String @db.VarChar(120)
+ address String @default("") @db.VarChar(400)
+ startsOn DateTime? @map("starts_on") @db.Date
+ endsOn DateTime? @map("ends_on") @db.Date
+ archived Boolean @default(false)
+ version Int @default(1)
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ parent SchoolSetupItem? @relation("SetupParent",fields:[schoolId,parentId,parentKind],references:[schoolId,itemId,kind],onDelete:Restrict,onUpdate:NoAction)
+ children SchoolSetupItem[] @relation("SetupParent")
+ @@id([schoolId,itemId])
+ @@unique([schoolId,itemId,kind])
+ // SQL-only NULLS NOT DISTINCT unique constraint on school/kind/parent/label.
+ @@index([schoolId,kind,archived,label],map:"school_setup_kind_idx")
+ @@map("school_setup_items")
+ @@schema("schoolnest")
+}
+model SchoolInvitation {
+ invitationId String @id @default(dbgenerated("gen_random_uuid()")) @map("invitation_id") @db.Uuid
+ schoolId String @map("school_id") @db.Uuid
+ email String @db.VarChar(254)
+ roleCode String @map("role_code")
+ invitedBy String @map("invited_by") @db.Uuid
+ expiresAt DateTime @default(dbgenerated("(CURRENT_TIMESTAMP + '7 days'::interval)")) @map("expires_at") @db.Timestamptz(3)
+ acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+ cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ role AuthRole @relation(fields:[roleCode],references:[code],onDelete:Restrict,onUpdate:NoAction)
+ inviter User @relation(fields:[invitedBy],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ @@index([schoolId,expiresAt],map:"school_invites_school_idx")
+ @@index([email,expiresAt],map:"school_invites_identity_idx")
+ // SQL-only partial unique pending invitation index.
+ @@map("school_invitations")
+ @@schema("schoolnest")
+}
+model SchoolCustomRole {
+ schoolId String @map("school_id") @db.Uuid
+ roleId String @default(dbgenerated("gen_random_uuid()")) @map("role_id") @db.Uuid
+ label String @db.VarChar(80)
+ permission String @default("setup.read")
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ assignments SchoolCustomAssignment[]
+ @@id([schoolId,roleId])
+ @@unique([schoolId,label])
+ @@map("school_custom_roles")
+ @@schema("schoolnest")
+}
+model SchoolCustomAssignment {
+ schoolId String @map("school_id") @db.Uuid
+ roleId String @map("role_id") @db.Uuid
+ userId String @map("user_id") @db.Uuid
+ role SchoolCustomRole @relation(fields:[schoolId,roleId],references:[schoolId,roleId],onDelete:Restrict,onUpdate:NoAction)
+ member SchoolMembership @relation(fields:[schoolId,userId],references:[schoolId,userId],onDelete:Restrict,onUpdate:NoAction)
+ @@id([schoolId,roleId,userId])
+ @@index([schoolId,userId],map:"school_custom_actor_idx")
+ @@map("school_custom_assignments")
+ @@schema("schoolnest")
+}
+model AdministrationEvent {
+ eventId String @id @default(dbgenerated("gen_random_uuid()")) @map("event_id") @db.Uuid
+ actorId String @map("actor_id") @db.Uuid
+ schoolId String? @map("school_id") @db.Uuid
+ action String
+ targetId String? @map("target_id") @db.Uuid
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ school School? @relation(fields:[schoolId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ @@index([schoolId,createdAt(sort: Desc),eventId],map:"administration_events_scope_idx")
+ @@map("administration_events")
+ @@schema("schoolnest")
 }

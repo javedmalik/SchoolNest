@@ -20,6 +20,7 @@ export default function Workspace(){
     <header className="topbar"><div className="brand"><span className="brand-mark"><IconSchool size={23}/></span>School Nest</div><div className="flex gap-2 items-center"><button className="icon-button" aria-label="Toggle dark mode" onClick={()=>update({mode:effectiveMode==="dark"?"light":"dark"})}>{effectiveMode==="dark"?<IconSun/>:<IconMoon/>}</button><button className="icon-button" aria-label="Theme settings" onClick={()=>setDrawer(true)}><IconAdjustments/></button><ActionButton tone="outline" busy={busy} onClick={()=>void request("logout")}>Sign out</ActionButton></div></header>
     <div className="workspace-grid"><aside className="workspace-sidebar panel"><h2 className="font-bold mb-3">Workspace</h2>
       {scoped&&<><button className="nav-link" aria-current={visible==="overview"?"page":undefined} onClick={()=>setVisible("overview")}>Overview</button>{context&&canManage(context)&&<button className="nav-link" aria-current={visible==="manage"?"page":undefined} onClick={()=>setVisible("manage")}>School management access</button>}<ActionButton tone="outline" busy={busy} onClick={()=>void request("clearSchool")}>Change school</ActionButton></>}
+      <a className="nav-link" href="/administration">Administration and invitations</a>
       <a className="nav-link" href="/components">Component library (synthetic)</a>
     </aside><main>
       <h1 className="text-xl font-bold mb-3">{scoped?"Authenticated workspace":"Select a school"}</h1>

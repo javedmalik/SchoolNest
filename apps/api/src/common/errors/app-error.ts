@@ -9,6 +9,7 @@ const catalog = {
   TENANT_ACCESS_DENIED: { status: 403, message: "School access is denied." },
   TENANT_AUTHORITY_UNAVAILABLE: { status: 503, message: "School access verification is unavailable." },
   TENANT_TRANSACTION_REJECTED: { status: 503, message: "School data access is unavailable." },
+  CONFLICT: { status: 409, message: "Record changed or conflicts with existing data." },
   NOT_FOUND: { status: 404, message: "Resource not found." },
   PAYLOAD_TOO_LARGE: { status: 413, message: "Request body exceeds the allowed size." },
   UNSUPPORTED_MEDIA: { status: 415, message: "Request encoding or character set is not supported." },

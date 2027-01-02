@@ -144,6 +144,18 @@ export async function POST(req: NextRequest) {
       catch { return setCookie(response({error:"Signed out locally; server revocation could not be confirmed."},503),"",0); }
     }
     await refresh(session);
+    if(action==="administration") {
+      const input=asObject(b.request);
+      if(typeof input.action!=="string") throw new Rejected(400);
+      if(input.action.startsWith("school.")){
+        // A stale browser tab must not submit a mutation under another selected school.
+        // The supplied ID is a comparison guard only; identity/scope still come from the session.
+        exact(b,["action","request","schoolId"]);
+        if(typeof b.schoolId!=="string" || !uuid.test(b.schoolId) || !session.school || b.schoolId!==session.school) throw new Rejected(403);
+      } else exact(b,["action","request"]);
+      const result=await upstream("/administration",input,session.access);
+      session.touched=Date.now(); return setCookie(response(result),key);
+    }
     if(action==="select") { exact(b,["action","schoolId"]); const school=str(b.schoolId,36); if(!uuid.test(school)) throw new Rejected(400); await select(session,school); }
     else if(action==="context") exact(b,["action"]);
     else if(action==="clearSchool") { exact(b,["action"]); session.school=null; }
@@ -152,7 +164,7 @@ export async function POST(req: NextRequest) {
     return setCookie(response(result),key);
   } catch(error) {
     const status=error instanceof Rejected?error.status:503;
-    const msg=status===401?"Invalid credentials, verification code or expired session.":status===403?"Access denied.":status===429?"Too many attempts. Try again later.":status===409?"Another operation is in progress. Try again.":status===400?"Check the submitted details.":"Service unavailable. Start the isolated test API if needed.";
+    const msg=status===401?"Invalid credentials, verification code or expired session.":status===403?"Access denied.":status===429?"Too many attempts. Try again later.":status===409?"Record changed, conflicts, or another operation is in progress. Refresh and try again.":status===400?"Check the submitted details.":"Service unavailable. Start the isolated test API if needed.";
     // Invalid login/code must not drop a pending challenge, but a revoked session must be cleared.
     if(status===401 && sessions.has(key)) { sessions.delete(key); return setCookie(response({error:msg},status),"",0); }
     return response({error:msg},status);

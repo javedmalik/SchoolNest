@@ -25,6 +25,7 @@ test("gateway blocks production, cross-origin and unrecognized action; opaque co
    if(route.endsWith("/schools/select")){if(body.schoolId!==school)return globalThis.Response.json({}, {status:403});scoped=true;return globalThis.Response.json({success:true,data:{accessToken:jwt,permissions:["school.read"],expiresIn:300}});}
    if(route.endsWith("/schools"))return globalThis.Response.json({success:true,data:[{school_id:school}]});
    if(route.endsWith("/tenant")){assert.equal(opts.headers["X-School-Id"],school);assert.equal(scoped,true);return globalThis.Response.json({success:true,data:{schoolId:school,permissions:["school.read","unapproved.permission"]}});}
+   if(route.endsWith("/administration")){assert.equal(body.action,"school.details");assert.equal(scoped,true);return globalThis.Response.json({success:true,data:{manage:false,items:[]}});}
    if(route.endsWith("/logout")){revoked=true;return globalThis.Response.json({success:true,data:{revoked:true}});}
    throw new Error("Unexpected URL.");
  });
@@ -33,10 +34,18 @@ test("gateway blocks production, cross-origin and unrecognized action; opaque co
  const set=login.headers.get("set-cookie");assert.match(set,/HttpOnly/i);assert.match(set,/SameSite=strict/i);assert.ok(!set.includes(refresh));assert.ok(!set.includes(jwt));
  const cookie=set.split(";")[0];
  assert.equal((await POST(request({action:"select",schoolId:foreign},cookie))).status,403);
+ assert.equal((await POST(request({action:"administration",schoolId:school,request:{action:"school.details",offset:0,memberOffset:0}},cookie))).status,403);
  const choice=await POST(request({action:"select",schoolId:school},cookie));
  assert.deepEqual(await choice.json(),{signedIn:true,schools:[{schoolId:school}],schoolId:school,permissions:["school.read"]});
+ assert.equal((await POST(request({action:"administration",schoolId:foreign,request:{action:"school.details",offset:0,memberOffset:0}},cookie))).status,403);
+ assert.equal((await POST(request({action:"administration",schoolId:foreign,request:{action:"school.item",kind:"BRANCH",label:"Stale tab"}},cookie))).status,403);
+ assert.equal((await POST(request({action:"administration",request:{action:"school.details",offset:0,memberOffset:0}},cookie))).status,400);
+ const admin=await POST(request({action:"administration",schoolId:school,request:{action:"school.details",offset:0,memberOffset:0}},cookie));
+ assert.equal(admin.status,200);assert.deepEqual(await admin.json(),{manage:false,items:[]});
  const now=Date.now();t.mock.method(Date,"now",()=>now+285_000);
  const status=await POST(request({action:"context"},cookie));assert.equal(status.status,200);assert.equal(refreshCount,1);
+ assert.equal((await POST(request({action:"clearSchool"},cookie))).status,200);
+ assert.equal((await POST(request({action:"administration",schoolId:school,request:{action:"school.details",offset:0,memberOffset:0}},cookie))).status,403);
  assert.equal((await POST(request({action:"logout"},cookie))).status,200);assert.equal(revoked,true);
  assert.equal((await POST(request({action:"context"},cookie))).status,401);
 });

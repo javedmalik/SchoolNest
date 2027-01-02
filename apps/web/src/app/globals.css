@@ -246,3 +246,52 @@ html[data-header="primary"] .topbar .icon-button:hover { box-shadow: inset 0 0 0
 .ui-disclosure summary { cursor:pointer; font-weight:600; }
 .step-dot, .ui-avatar { width:28px; height:28px; border-radius:50%; display:inline-grid; place-items:center; background:var(--sn-primary-soft); color:var(--sn-primary-ink); font-weight:700; }
 .outline-button[aria-pressed="true"] { background:var(--sn-primary-soft); border-color:var(--sn-primary-ink); color:var(--sn-heading); }
+
+/* Phase 02 administrative screens use the existing compact theme tokens. */
+.admin-form-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;}
+.admin-table-scroll {overflow-x:auto;max-width:100%;}
+.admin-table {width:100%;border-collapse:collapse;text-align:left;font-size:inherit;}
+.admin-table th {background:var(--sn-surface-soft);font-weight:600;}
+.admin-table td,.admin-table th {padding:9px 10px;border-bottom:1px solid var(--sn-border);overflow-wrap:anywhere;}
+.admin-table td:last-child {min-width:90px;}
+@media(max-width:950px){.admin-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.admin-form-grid{grid-template-columns:minmax(0,1fr);}}
+
+/* Phase 02 UI: role-aware administration workspace. */
+.admin-shell { min-height:100dvh; }
+.admin-main { width:100%; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+.admin-breadcrumb { color:var(--sn-muted); font-size:11px; display:flex; gap:7px; flex-wrap:wrap; }
+.admin-page-title { font-size:21px; font-weight:750; letter-spacing:-.4px; overflow-wrap:anywhere; }
+.admin-content {display:grid; gap:var(--sn-space); min-width:0;}
+.admin-content>* {min-width:0;}
+.admin-main .ui-alert {margin:0;}
+.admin-welcome {color:#fff; padding:18px 22px; display:grid; align-content:center; gap:5px;}
+.admin-welcome h2 {font-size:20px;font-weight:700;}
+.admin-welcome p {color:#d7d9e8;}
+.admin-school-select {display:grid;gap:8px;padding:8px 0 14px;border-bottom:1px solid var(--chrome-line);margin-bottom:10px;}
+.admin-school-select .control,.admin-school-select .outline-button {color:var(--sn-heading);background:var(--sn-surface);}
+.admin-school-select .outline-button {padding:7px;}
+.admin-school-select .form-field {color:var(--chrome-ink);}
+.admin-account {position:relative;}
+.admin-account summary {list-style:none;cursor:pointer;display:flex;align-items:center;gap:3px;padding:6px;min-height:36px;border-radius:var(--sn-radius);}
+.admin-account summary::-webkit-details-marker {display:none;}
+.admin-account-menu {position:absolute;right:0;top:calc(100% + 8px);min-width:155px;z-index:20;background:var(--sn-surface);color:var(--sn-heading);border:1px solid var(--sn-border);border-radius:var(--sn-radius);padding:5px;box-shadow:0 5px 22px #0002;--chrome-muted:var(--sn-muted);--chrome-active-bg:var(--sn-primary-soft);--chrome-active-ink:var(--sn-primary-ink);}
+.admin-form fieldset {border:0;padding:0;margin:0;min-width:0;}
+.admin-form h2,.admin-section-heading h2 {font-size:14px;}
+.admin-content .panel {display:grid;gap:12px;}
+.admin-content .card-grid .panel {gap:4px;}
+.admin-content .control { min-height:34px; }
+.admin-content .outline-button,.admin-content .primary-button {min-height:34px;padding:7px 11px;}
+.admin-content table td,.admin-content table th {padding:10px 12px;}
+.admin-content table td {max-width:380px;white-space:normal;overflow-wrap:anywhere;}
+.admin-content .table-scroll {max-width:100%;}
+.admin-content .empty-state {color:var(--sn-muted);}
+.admin-section-heading,.admin-detail-heading,.admin-check {display:flex!important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.admin-check {padding:9px 0;border-bottom:1px solid var(--sn-border);}
+.admin-tabs {display:flex;flex-wrap:wrap;gap:7px;}
+.admin-shell .drawer .admin-form-grid {grid-template-columns:minmax(0,1fr);}
+.admin-shell .drawer .admin-form {margin:12px;border:0;padding:4px;}
+.admin-shell .drawer .control {min-height:40px;}
+.admin-shell .nav-link:disabled {opacity:.65;cursor:wait;}
+@media(min-width:901px){html[data-mini="true"] .admin-shell .desktop-sidebar .admin-school-select{display:none;}}
+@media(max-width:640px){.admin-shell .mobile-brand .brand-name{display:none;}.admin-shell .admin-content .outline-button,.admin-shell .admin-content .primary-button,.admin-shell .admin-content .control{min-height:44px;}.admin-main{gap:10px;}.admin-page-title{font-size:19px;}.admin-account summary{min-height:44px;}.admin-welcome{padding:14px;}}

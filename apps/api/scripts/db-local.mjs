@@ -16,6 +16,7 @@ import { IdentityMasterFailure, verifyIdentityMasterCatalog, verifyIdentityMaste
 import { PasswordCredentialFailure, verifyPasswordCredentialCatalog, verifyPasswordCredentialRuntimeDenied, verifySyntheticPasswordCredentials } from "./verify-password-credentials.mjs";
 
 import { verifyAuthCatalog } from "./verify-auth-catalog.mjs";
+import { verifyAdministrationCatalog } from "./verify-administration-catalog.mjs";
 
 const cli = fileURLToPath(new URL("../node_modules/prisma/build/index.js", import.meta.url));
 export function selectTarget(target, kind, config) {
@@ -104,7 +105,7 @@ async function verify(target, config) {
   runPrisma("status", migrator);
   // Check the exact applied migration bytes, not just its name.
   await withConnection(migrator, async client => {
-    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation", "20261231000300_password_credential_foundation", "20261231000400_auth_sessions_rbac"]) {
+    for (const name of ["20261230000100_database_foundation", "20261230000200_school_master", "20261231000100_tenant_rls_foundation", "20261231000200_identity_membership_foundation", "20261231000300_password_credential_foundation", "20261231000400_auth_sessions_rbac", "20270101000100_administration"]) {
       const expected = createHash("sha256").update(readFileSync(
         new URL("../prisma/migrations/" + name + "/migration.sql", import.meta.url))).digest("hex");
       const { rows } = await client.query(
@@ -121,6 +122,7 @@ async function verify(target, config) {
     console.log("PASS: " + target + " — identity and membership catalog, keys, enums, indexes and owner-only grants");
     await verifyPasswordCredentialCatalog(client, migrator.user);
     await verifyAuthCatalog(client, app.user, target === "test");
+    await verifyAdministrationCatalog(client,app.user,target==="test");
     console.log("PASS: " + target + " — authentication catalog ACL boundary");
     console.log("PASS: " + target + " — credential catalog, keys, defaults and owner-only grants");
     if (target === "test") {
@@ -178,7 +180,7 @@ async function main() {
   if (command === "migrate") {
     // Re-check test migration status and privileges before any dev migration.
     if (target === "dev") {
-      requireTrue(process.env.SCHOOLNEST_AUTH_DEV_MIGRATION_APPROVED === "YES", "Phase 01F development migration is gated; complete test acceptance first.");
+      requireTrue(process.env.SCHOOLNEST_ADMIN_DEV_MIGRATION_APPROVED === "YES", "Phase 01F development migration is gated; complete test acceptance first.");
       await verify("test", config);
     }
     const migrator = selectTarget(target, "migrator", config);
